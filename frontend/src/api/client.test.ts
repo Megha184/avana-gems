@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, ApiClientError, tokenStore } from './client'
+import { api, tokenStore } from './client'
 
 if (typeof localStorage === 'undefined') {
   const store = new Map<string, string>()
