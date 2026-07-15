@@ -70,6 +70,14 @@ public class AuthService {
         return toAuthResponse(user);
     }
 
+    public AuthResponse.UserSummary currentUser(Long userId) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
+                        CODE_INVALID_TOKEN, "User no longer exists"));
+        return new AuthResponse.UserSummary(
+                user.getId(), user.getName(), user.getEmail(), user.getRole());
+    }
+
     AuthResponse toAuthResponse(User user) {
         return new AuthResponse(
                 jwt.issueAccessToken(user.getId(), user.getEmail(), user.getRole()),

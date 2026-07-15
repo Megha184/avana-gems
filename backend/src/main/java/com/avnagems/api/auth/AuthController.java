@@ -33,4 +33,9 @@ public class AuthController {
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest req) {
         return auth.refresh(req.refreshToken());
     }
+
+    @GetMapping("/me")
+    public AuthResponse.UserSummary me(java.security.Principal principal) {
+        return auth.currentUser(Long.valueOf(principal.getName()));
+    }
 }
