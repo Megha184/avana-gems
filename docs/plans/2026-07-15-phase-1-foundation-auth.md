@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Java 21; Spring Boot 3.4.x; Maven.
+- Java 17 (temporary — spec targets 21; downgraded because only JDK 17 is installed locally, all plan code is 17-compatible); Spring Boot 3.4.x; Maven.
 - Base package `com.avnagems.api`. All REST endpoints under `/api/`.
 - PostgreSQL only (no H2 — tests use Testcontainers `postgres:16-alpine`).
 - All schema changes via Flyway migrations in `src/main/resources/db/migration/`.
@@ -65,7 +65,7 @@ avna-gems/
   <artifactId>avna-gems-api</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <properties>
-    <java.version>21</java.version>
+    <java.version>17</java.version>
     <jjwt.version>0.12.6</jjwt.version>
   </properties>
   <dependencies>
