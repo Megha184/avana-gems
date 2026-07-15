@@ -19,7 +19,7 @@ public abstract class AbstractIntegrationTest {
 
     @DynamicPropertySource
     static void jwtSecret(DynamicPropertyRegistry registry) {
-        // 64-byte base64 test-only secret (HS256 requires >= 256 bits)
+        // 47-byte (376-bit) test-only secret; HS256 needs >= 256 bits
         registry.add("avna.jwt.secret",
                 () -> "dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=");
     }

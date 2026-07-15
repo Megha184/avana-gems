@@ -13,6 +13,17 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private static final String PATH_REGISTER = "/api/auth/register";
+    private static final String PATH_LOGIN = "/api/auth/login";
+    private static final String PATH_REFRESH = "/api/auth/refresh";
+    private static final String PATH_HEALTH = "/api/health";
+    private static final String PATH_ADMIN = "/api/admin/**";
+
+    private static final String BODY_UNAUTHENTICATED =
+            "{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required\"}";
+    private static final String BODY_FORBIDDEN =
+            "{\"code\":\"FORBIDDEN\",\"message\":\"Insufficient permissions\"}";
+
     private final JwtAuthFilter jwtAuthFilter;
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
@@ -25,20 +36,19 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reqs -> reqs
-                        .requestMatchers("/api/auth/register", "/api/auth/login",
-                                         "/api/auth/refresh", "/api/health").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers(PATH_REGISTER, PATH_LOGIN, PATH_REFRESH, PATH_HEALTH).permitAll()
+                        .requestMatchers(PATH_ADMIN).hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> {
                             res.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             res.setContentType("application/json");
-                            res.getWriter().write("{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required\"}");
+                            res.getWriter().write(BODY_UNAUTHENTICATED);
                         })
                         .accessDeniedHandler((req, res, e) -> {
                             res.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             res.setContentType("application/json");
-                            res.getWriter().write("{\"code\":\"FORBIDDEN\",\"message\":\"Insufficient permissions\"}");
+                            res.getWriter().write(BODY_FORBIDDEN);
                         }))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

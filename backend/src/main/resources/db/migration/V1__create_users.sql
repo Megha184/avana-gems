@@ -8,5 +8,3 @@ CREATE TABLE users (
     created_at    TIMESTAMPTZ   NOT NULL DEFAULT now(),
     CONSTRAINT users_role_check CHECK (role IN ('CUSTOMER', 'ADMIN'))
 );
-
-CREATE INDEX idx_users_email ON users (email);

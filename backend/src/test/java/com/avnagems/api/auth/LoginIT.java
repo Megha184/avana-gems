@@ -73,4 +73,31 @@ class LoginIT extends AbstractIntegrationTest {
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(res.getBody().get("code")).isEqualTo("INVALID_TOKEN");
     }
+
+    @Test
+    void loginIsCaseInsensitiveOnEmail() {
+        String mixedCaseEmail = "Mixed.Case@avnagems.in";
+        rest.postForEntity("/api/auth/register",
+                Map.of("name", "Mixed Case", "email", mixedCaseEmail,
+                       "phone", "9876543210", "password", PASSWORD), Map.class);
+
+        ResponseEntity<Map> res = rest.postForEntity("/api/auth/login",
+                Map.of("email", "mixed.case@avnagems.in", "password", PASSWORD), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(res.getBody().get("accessToken")).isNotNull();
+    }
+
+    @Test
+    void registeringSameEmailWithDifferentCasingReturns409() {
+        String email = "Case.Dup@avnagems.in";
+        rest.postForEntity("/api/auth/register",
+                Map.of("name", "Case Dup", "email", email,
+                       "phone", "9876543210", "password", PASSWORD), Map.class);
+
+        ResponseEntity<Map> res = rest.postForEntity("/api/auth/register",
+                Map.of("name", "Case Dup", "email", "case.dup@avnagems.in",
+                       "phone", "9876543210", "password", PASSWORD), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(res.getBody().get("code")).isEqualTo("EMAIL_TAKEN");
+    }
 }
