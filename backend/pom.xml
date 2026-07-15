@@ -46,6 +46,18 @@
                  Testcontainers can negotiate a connection. -->
             <api.version>1.43</api.version>
           </systemPropertyVariables>
+          <!-- Run integration tests (*IT, Testcontainers) alongside unit tests
+               under `mvn test`. Surefire's default patterns exclude *IT, which
+               would silently skip every integration test. -->
+          <includes>
+            <include>**/*Test.java</include>
+            <include>**/*IT.java</include>
+          </includes>
+          <!-- A fresh JVM per test class. AbstractIntegrationTest holds a
+               static @Container that @Testcontainers stops at class-end; sharing
+               one JVM across classes would hand later classes a dead container.
+               Per-class forks keep each class's container lifecycle isolated. -->
+          <reuseForks>false</reuseForks>
         </configuration>
       </plugin>
     </plugins>
