@@ -1,6 +1,8 @@
 package com.avnagems.api.auth;
 
 import com.avnagems.api.auth.dto.AuthResponse;
+import com.avnagems.api.auth.dto.LoginRequest;
+import com.avnagems.api.auth.dto.RefreshRequest;
 import com.avnagems.api.auth.dto.RegisterRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,5 +22,15 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest req) {
         return auth.register(req);
+    }
+
+    @PostMapping("/login")
+    public AuthResponse login(@Valid @RequestBody LoginRequest req) {
+        return auth.login(req);
+    }
+
+    @PostMapping("/refresh")
+    public AuthResponse refresh(@Valid @RequestBody RefreshRequest req) {
+        return auth.refresh(req.refreshToken());
     }
 }

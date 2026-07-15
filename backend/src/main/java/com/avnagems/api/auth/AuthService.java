@@ -1,8 +1,10 @@
 package com.avnagems.api.auth;
 
 import com.avnagems.api.auth.dto.AuthResponse;
+import com.avnagems.api.auth.dto.LoginRequest;
 import com.avnagems.api.auth.dto.RegisterRequest;
 import com.avnagems.api.common.ApiException;
+import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -12,6 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private static final String CODE_EMAIL_TAKEN = "EMAIL_TAKEN";
+    private static final String CODE_BAD_CREDENTIALS = "BAD_CREDENTIALS";
+    private static final String CODE_INVALID_TOKEN = "INVALID_TOKEN";
+    private static final String TYPE_REFRESH = "refresh";
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
@@ -36,6 +41,32 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(req.password()));
         user.setRole(Role.CUSTOMER);
         users.save(user);
+        return toAuthResponse(user);
+    }
+
+    public AuthResponse login(LoginRequest req) {
+        User user = users.findByEmail(req.email())
+                .filter(u -> passwordEncoder.matches(req.password(), u.getPasswordHash()))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
+                        CODE_BAD_CREDENTIALS, "Invalid email or password"));
+        return toAuthResponse(user);
+    }
+
+    public AuthResponse refresh(String refreshToken) {
+        JwtService.TokenClaims claims;
+        try {
+            claims = jwt.parse(refreshToken);
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, CODE_INVALID_TOKEN,
+                    "Invalid or expired refresh token");
+        }
+        if (!TYPE_REFRESH.equals(claims.type())) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, CODE_INVALID_TOKEN,
+                    "Invalid or expired refresh token");
+        }
+        User user = users.findById(claims.userId())
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
+                        CODE_INVALID_TOKEN, "Invalid or expired refresh token"));
         return toAuthResponse(user);
     }
 
