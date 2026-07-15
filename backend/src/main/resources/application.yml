@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: avna-gems-api
+  datasource:
+    url: ${AVNA_DB_URL:jdbc:postgresql://localhost:5432/avnagems}
+    username: ${AVNA_DB_USER:avnagems}
+    password: ${AVNA_DB_PASSWORD:avnagems}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+avna:
+  jwt:
+    secret: ${AVNA_JWT_SECRET:}
+    access-ttl-minutes: 15
+    refresh-ttl-days: 7
