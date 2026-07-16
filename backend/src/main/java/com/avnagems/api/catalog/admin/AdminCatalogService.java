@@ -34,6 +34,7 @@ public class AdminCatalogService {
 
     @Transactional
     public ProductDetail create(ProductWriteRequest req) {
+        checkNoDuplicateSkusInRequest(req.variants());
         if (products.existsBySlug(req.slug())) {
             throw new ApiException(HttpStatus.CONFLICT, CODE_SLUG_TAKEN, "Slug already in use");
         }
@@ -51,6 +52,7 @@ public class AdminCatalogService {
 
     @Transactional
     public ProductDetail update(Long id, ProductWriteRequest req) {
+        checkNoDuplicateSkusInRequest(req.variants());
         Product p = products.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
                         CODE_PRODUCT_NOT_FOUND, "No product with that id"));
@@ -70,6 +72,17 @@ public class AdminCatalogService {
         p.getCollections().clear();
         apply(p, req);
         return mapper.toDetail(p, List.of());
+    }
+
+    /** Reject requests whose variants list contains the same SKU more than once. */
+    private void checkNoDuplicateSkusInRequest(List<VariantWrite> variants) {
+        Set<String> seen = new HashSet<>();
+        for (VariantWrite v : variants) {
+            if (!seen.add(v.sku())) {
+                throw new ApiException(HttpStatus.CONFLICT, CODE_SKU_TAKEN,
+                        "Duplicate SKU in request: " + v.sku());
+            }
+        }
     }
 
     /** Copy request fields onto the product graph and recompute denormalized read fields. */

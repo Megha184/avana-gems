@@ -107,6 +107,18 @@ class AdminProductIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void duplicateSkuWithinRequestReturns409() {
+        Map<String, Object> b = new java.util.HashMap<>(validProduct("dup-sku-prod", "DS-1"));
+        b.put("variants", List.of(
+                Map.of("label", "std", "mrp", 1000, "sellingPrice", 800, "stockQty", 5, "sku", "DS-1"),
+                Map.of("label", "alt", "mrp", 1200, "sellingPrice", 900, "stockQty", 3, "sku", "DS-1")));
+        ResponseEntity<Map> res = rest.exchange("/api/admin/products", HttpMethod.POST,
+                body(b, adminToken), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(res.getBody().get("code")).isEqualTo("SKU_TAKEN");
+    }
+
+    @Test
     void updateReplacesVariants() {
         Map created = rest.exchange("/api/admin/products", HttpMethod.POST,
                 body(validProduct("upd", "UPD-1"), adminToken), Map.class).getBody();
