@@ -1,10 +1,13 @@
 package com.avnagems.api.catalog;
 
+import com.avnagems.api.catalog.dto.CollectionDetailResponse;
+import com.avnagems.api.catalog.dto.CollectionDto;
 import com.avnagems.api.catalog.dto.ProductDetail;
 import com.avnagems.api.catalog.dto.ProductSummary;
 import com.avnagems.api.common.ApiException;
 import com.avnagems.api.common.PageResponse;
 import java.math.BigDecimal;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -53,12 +56,33 @@ public class CatalogService {
     }
 
     @Transactional(readOnly = true)
+    public List<CollectionDto> listCollections() {
+        return collections.findByActiveTrueOrderBySortOrderAscNameAsc().stream()
+                .map(this::toCollectionDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CollectionDetailResponse getCollection(String slug, String sort, int page, int size) {
+        Collection collection = collections.findBySlug(slug)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
+                        CODE_COLLECTION_NOT_FOUND, "No collection with that slug"));
+        var productsPage = listProducts(new ProductQuery(slug, null, null, false, sort, page, size));
+        return new CollectionDetailResponse(toCollectionDto(collection), productsPage);
+    }
+
+    @Transactional(readOnly = true)
     public ProductDetail getProduct(String slug) {
         Product product = products.findBySlugAndActiveTrue(slug)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
                         CODE_PRODUCT_NOT_FOUND, "No product with that slug"));
         var related = products.findRelated(product.getId(), PageRequest.of(0, RELATED_LIMIT));
         return mapper.toDetail(product, related);
+    }
+
+    private CollectionDto toCollectionDto(Collection collection) {
+        return new CollectionDto(collection.getId(), collection.getName(), collection.getSlug(),
+                collection.getCollectionType(), collection.getSortOrder());
     }
 
     private int clampSize(int size) {
