@@ -1,6 +1,8 @@
 package com.avnagems.api.catalog.admin;
 
 import com.avnagems.api.catalog.*;
+import com.avnagems.api.catalog.dto.CollectionDto;
+import com.avnagems.api.catalog.dto.CollectionWriteRequest;
 import com.avnagems.api.catalog.dto.ProductDetail;
 import com.avnagems.api.catalog.dto.ProductWriteRequest;
 import com.avnagems.api.catalog.dto.ProductWriteRequest.ImageWrite;
@@ -20,6 +22,7 @@ public class AdminCatalogService {
     private static final String CODE_SKU_TAKEN = "SKU_TAKEN";
     private static final String CODE_UNKNOWN_COLLECTION = "UNKNOWN_COLLECTION";
     private static final String CODE_PRODUCT_NOT_FOUND = "PRODUCT_NOT_FOUND";
+    private static final String CODE_COLLECTION_NOT_FOUND = "COLLECTION_NOT_FOUND";
 
     private final ProductRepository products;
     private final CollectionRepository collections;
@@ -119,5 +122,41 @@ public class AdminCatalogService {
             }
         }
         p.recomputeDenormalized();
+    }
+
+    @Transactional
+    public CollectionDto createCollection(CollectionWriteRequest req) {
+        if (collections.existsBySlug(req.slug())) {
+            throw new ApiException(HttpStatus.CONFLICT, CODE_SLUG_TAKEN, "Slug already in use");
+        }
+        Collection c = new Collection();
+        applyCollection(c, req);
+        collections.save(c);
+        return toDto(c);
+    }
+
+    @Transactional
+    public CollectionDto updateCollection(Long id, CollectionWriteRequest req) {
+        Collection c = collections.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
+                        CODE_COLLECTION_NOT_FOUND, "No collection with that id"));
+        if (!c.getSlug().equals(req.slug()) && collections.existsBySlug(req.slug())) {
+            throw new ApiException(HttpStatus.CONFLICT, CODE_SLUG_TAKEN, "Slug already in use");
+        }
+        applyCollection(c, req);
+        return toDto(c);
+    }
+
+    private void applyCollection(Collection c, CollectionWriteRequest req) {
+        c.setName(req.name());
+        c.setSlug(req.slug());
+        c.setCollectionType(req.collectionType());
+        c.setSortOrder(req.sortOrder());
+        c.setActive(req.active());
+    }
+
+    private CollectionDto toDto(Collection c) {
+        return new CollectionDto(
+                c.getId(), c.getName(), c.getSlug(), c.getCollectionType(), c.getSortOrder());
     }
 }
