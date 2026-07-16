@@ -3,6 +3,7 @@ package com.avnagems.api.config;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,6 +18,8 @@ public class SecurityConfig {
     private static final String PATH_LOGIN = "/api/auth/login";
     private static final String PATH_REFRESH = "/api/auth/refresh";
     private static final String PATH_HEALTH = "/api/health";
+    private static final String PATH_PRODUCTS = "/api/products/**";
+    private static final String PATH_COLLECTIONS = "/api/collections/**";
     private static final String PATH_ADMIN = "/api/admin/**";
 
     private static final String BODY_UNAUTHENTICATED =
@@ -37,6 +40,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reqs -> reqs
                         .requestMatchers(PATH_REGISTER, PATH_LOGIN, PATH_REFRESH, PATH_HEALTH).permitAll()
+                        .requestMatchers(HttpMethod.GET, PATH_PRODUCTS, PATH_COLLECTIONS).permitAll()
                         .requestMatchers(PATH_ADMIN).hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex

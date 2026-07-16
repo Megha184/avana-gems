@@ -1,9 +1,13 @@
 package com.avnagems.api.catalog;
 
+import java.math.BigDecimal;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
@@ -14,4 +18,19 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("SELECT (count(v) > 0) FROM ProductVariant v WHERE v.sku = :sku")
     boolean existsByVariantsSku(String sku);
+
+    @Query("""
+        SELECT p FROM Product p
+        WHERE p.active = true
+          AND (:collectionId IS NULL OR :collectionId IN
+                (SELECT c.id FROM Product pp JOIN pp.collections c WHERE pp = p))
+          AND (:minPrice IS NULL OR p.minPrice >= :minPrice)
+          AND (:maxPrice IS NULL OR p.minPrice <= :maxPrice)
+          AND (:inStock = false OR p.totalStock > 0)
+        """)
+    Page<Product> search(@Param("collectionId") Long collectionId,
+                         @Param("minPrice") BigDecimal minPrice,
+                         @Param("maxPrice") BigDecimal maxPrice,
+                         @Param("inStock") boolean inStock,
+                         Pageable pageable);
 }
