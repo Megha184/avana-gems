@@ -43,16 +43,16 @@ public class CatalogService {
     public PageResponse<ProductSummary> listProducts(ProductQuery q) {
         Long collectionId = null;
         if (q.collectionSlug() != null && !q.collectionSlug().isBlank()) {
-            collectionId = collections.findBySlug(q.collectionSlug())
-                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
-                            CODE_COLLECTION_NOT_FOUND, "No collection with that slug"))
-                    .getId();
+            collectionId = resolveActiveCollection(q.collectionSlug()).getId();
         }
-        Pageable pageable = PageRequest.of(
-                Math.max(0, q.page()), clampSize(q.size()), sortFor(q.sort()));
-        Page<Product> page = products.search(
-                collectionId, q.minPrice(), q.maxPrice(), q.inStock(), pageable);
-        return PageResponse.of(page.map(mapper::toSummary));
+        return searchProducts(collectionId, q.minPrice(), q.maxPrice(), q.inStock(), q.sort(), q.page(), q.size());
+    }
+
+    private PageResponse<ProductSummary> searchProducts(Long collectionId, BigDecimal minPrice,
+            BigDecimal maxPrice, boolean inStock, String sort, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), clampSize(size), sortFor(sort));
+        Page<Product> resultPage = products.search(collectionId, minPrice, maxPrice, inStock, pageable);
+        return PageResponse.of(resultPage.map(mapper::toSummary));
     }
 
     @Transactional(readOnly = true)
@@ -64,10 +64,8 @@ public class CatalogService {
 
     @Transactional(readOnly = true)
     public CollectionDetailResponse getCollection(String slug, String sort, int page, int size) {
-        Collection collection = collections.findBySlug(slug)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
-                        CODE_COLLECTION_NOT_FOUND, "No collection with that slug"));
-        var productsPage = listProducts(new ProductQuery(slug, null, null, false, sort, page, size));
+        Collection collection = resolveActiveCollection(slug);
+        var productsPage = searchProducts(collection.getId(), null, null, false, sort, page, size);
         return new CollectionDetailResponse(toCollectionDto(collection), productsPage);
     }
 
@@ -78,6 +76,13 @@ public class CatalogService {
                         CODE_PRODUCT_NOT_FOUND, "No product with that slug"));
         var related = products.findRelated(product.getId(), PageRequest.of(0, RELATED_LIMIT));
         return mapper.toDetail(product, related);
+    }
+
+    private Collection resolveActiveCollection(String slug) {
+        return collections.findBySlug(slug)
+                .filter(Collection::isActive)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
+                        CODE_COLLECTION_NOT_FOUND, "No collection with that slug"));
     }
 
     private CollectionDto toCollectionDto(Collection collection) {

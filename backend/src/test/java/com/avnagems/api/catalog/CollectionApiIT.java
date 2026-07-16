@@ -71,4 +71,11 @@ class CollectionApiIT extends AbstractIntegrationTest {
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(res.getBody().get("code")).isEqualTo("COLLECTION_NOT_FOUND");
     }
+
+    @Test
+    void inactiveCollectionDetailReturns404() {
+        ResponseEntity<Map> res = rest.getForEntity("/api/collections/hidden-coll", Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(res.getBody().get("code")).isEqualTo("COLLECTION_NOT_FOUND");
+    }
 }
