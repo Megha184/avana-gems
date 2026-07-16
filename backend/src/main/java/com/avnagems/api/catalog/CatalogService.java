@@ -1,5 +1,6 @@
 package com.avnagems.api.catalog;
 
+import com.avnagems.api.catalog.dto.ProductDetail;
 import com.avnagems.api.catalog.dto.ProductSummary;
 import com.avnagems.api.common.ApiException;
 import com.avnagems.api.common.PageResponse;
@@ -18,6 +19,8 @@ public class CatalogService {
     private static final int MAX_PAGE_SIZE = 48;
     private static final int DEFAULT_PAGE_SIZE = 12;
     private static final String CODE_COLLECTION_NOT_FOUND = "COLLECTION_NOT_FOUND";
+    private static final String CODE_PRODUCT_NOT_FOUND = "PRODUCT_NOT_FOUND";
+    private static final int RELATED_LIMIT = 8;
 
     private final ProductRepository products;
     private final CollectionRepository collections;
@@ -47,6 +50,15 @@ public class CatalogService {
         Page<Product> page = products.search(
                 collectionId, q.minPrice(), q.maxPrice(), q.inStock(), pageable);
         return PageResponse.of(page.map(mapper::toSummary));
+    }
+
+    @Transactional(readOnly = true)
+    public ProductDetail getProduct(String slug) {
+        Product product = products.findBySlugAndActiveTrue(slug)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,
+                        CODE_PRODUCT_NOT_FOUND, "No product with that slug"));
+        var related = products.findRelated(product.getId(), PageRequest.of(0, RELATED_LIMIT));
+        return mapper.toDetail(product, related);
     }
 
     private int clampSize(int size) {

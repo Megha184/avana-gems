@@ -33,4 +33,12 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                          @Param("maxPrice") BigDecimal maxPrice,
                          @Param("inStock") boolean inStock,
                          Pageable pageable);
+
+    @Query("""
+        SELECT DISTINCT p FROM Product p JOIN p.collections c
+        WHERE p.active = true AND p.id <> :productId
+          AND c.id IN (SELECT c2.id FROM Product self JOIN self.collections c2
+                       WHERE self.id = :productId)
+        """)
+    java.util.List<Product> findRelated(@Param("productId") Long productId, Pageable pageable);
 }
