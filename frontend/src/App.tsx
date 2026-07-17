@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
+import { ProtectedRoute } from './auth/ProtectedRoute'
 import { CartProvider } from './cart/CartContext'
 import { StoreHeader } from './components/StoreHeader'
 import { HomePage } from './pages/HomePage'
@@ -7,6 +8,8 @@ import { ListingPage } from './pages/ListingPage'
 import { ProductPage } from './pages/ProductPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { CartPage } from './pages/CartPage'
+import { CheckoutPage } from './pages/CheckoutPage'
 import './components/catalog.css'
 
 export default function App() {
@@ -23,6 +26,22 @@ export default function App() {
               <Route path="/products/:slug" element={<ProductPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/cart"
+                element={
+                  <ProtectedRoute>
+                    <CartPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/checkout"
+                element={
+                  <ProtectedRoute>
+                    <CheckoutPage />
+                  </ProtectedRoute>
+                }
+              />
             </Routes>
           </main>
         </BrowserRouter>

@@ -42,3 +42,37 @@
 .product-actions button:disabled { cursor: not-allowed; opacity: 0.5; }
 .add-to-cart { background: #fff; border: 1px solid #333; color: #333; }
 .buy-now { background: #333; border: 1px solid #333; color: #fff; }
+.buy-now:disabled { cursor: not-allowed; opacity: 0.5; }
+
+.cart-page, .checkout-page { max-width: 720px; margin: 0 auto; }
+.cart-items { list-style: none; padding: 0; margin: 1.5rem 0; }
+.cart-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 0;
+  border-bottom: 1px solid #eee;
+}
+.cart-item-name { font-weight: 600; margin: 0; }
+.cart-item-variant { color: #666; margin: 0.25rem 0; font-size: 0.9rem; }
+.cart-item-price { margin: 0; color: #666; font-size: 0.9rem; }
+.cart-item-qty { display: flex; align-items: center; gap: 0.5rem; }
+.cart-item-qty button { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+.cart-item-qty button:disabled { cursor: not-allowed; opacity: 0.4; }
+.cart-item-line-total { font-weight: 600; margin: 0; }
+.cart-item-remove { background: none; border: none; color: #a33; cursor: pointer; text-decoration: underline; }
+.cart-summary { display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem; }
+.cart-subtotal { font-size: 1.1rem; }
+
+.checkout-section { margin: 1.5rem 0; padding-bottom: 1.5rem; border-bottom: 1px solid #eee; }
+.address-list { list-style: none; padding: 0; }
+.address-list li { margin-bottom: 0.75rem; }
+.address-form { display: flex; flex-direction: column; gap: 0.75rem; max-width: 420px; margin-top: 1rem; }
+.address-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+.address-form .checkbox-label { flex-direction: row; align-items: center; gap: 0.5rem; }
+.address-form-actions { display: flex; gap: 0.75rem; }
+.coming-soon { color: #999; font-size: 0.85rem; }
+.price-summary { margin: 0; }
+.price-row { display: flex; justify-content: space-between; padding: 0.25rem 0; }
+.price-row-total { font-weight: 700; border-top: 1px solid #eee; margin-top: 0.5rem; padding-top: 0.5rem; }
