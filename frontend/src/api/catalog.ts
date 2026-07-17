@@ -103,7 +103,7 @@ export function listCollections(): Promise<CollectionDto[]> {
 
 export function getCollection(
   slug: string,
-  params: Omit<ProductListParams, 'collection'> = {},
+  params: Pick<ProductListParams, 'sort' | 'page' | 'size'> = {},
 ): Promise<CollectionDetailResponse> {
   return api<CollectionDetailResponse>(`/api/collections/${slug}${queryString({ ...params })}`)
 }
