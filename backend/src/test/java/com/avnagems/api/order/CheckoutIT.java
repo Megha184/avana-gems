@@ -144,6 +144,24 @@ class CheckoutIT extends AbstractIntegrationTest {
         assertThat(items).hasSize(2);
     }
 
+    // Read-only quote must not create a cart row for a user who never touched their cart.
+    @Test
+    void quoteForUserWithNoCartReturnsEmptyAndCreatesNoCart() {
+        assertThat(carts.count()).isZero();
+
+        ResponseEntity<Map> res = rest.exchange("/api/checkout/quote", HttpMethod.POST,
+                body(Map.of("paymentMode", "COD"), customerToken), Map.class);
+
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List) res.getBody().get("items")).isEmpty();
+        Map breakdown = (Map) res.getBody().get("breakdown");
+        assertThat(new BigDecimal(breakdown.get("subtotal").toString())).isEqualByComparingTo("0.00");
+        assertThat(new BigDecimal(breakdown.get("gstAmount").toString())).isEqualByComparingTo("0.00");
+
+        // The read-only quote must not have inserted a cart row.
+        assertThat(carts.count()).isZero();
+    }
+
     // Cases 2, 3, 4, 5, 6
     @Test
     void placeCodCreatesOrderDecrementsStockClearsCartAndReads() {

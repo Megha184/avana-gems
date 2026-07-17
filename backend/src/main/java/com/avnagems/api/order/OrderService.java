@@ -68,10 +68,11 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public CheckoutQuoteDto quote(Long userId, PaymentMode mode) {
-        Cart cart = cartService.getOrCreate(userId);
-        List<PricedLine> lines = toPricedLines(cart);
-        PriceBreakdown breakdown = pricingService.quote(lines, mode);
-        List<CartItemDto> items = cartService.view(userId).items();
+        // Read-only: must NOT create a cart. findForPricing returns the existing cart or a
+        // transient empty one (no insert). Both priced lines and returned items come from it.
+        Cart cart = cartService.findForPricing(userId);
+        PriceBreakdown breakdown = pricingService.quote(toPricedLines(cart), mode);
+        List<CartItemDto> items = CartService.toDto(cart).items();
         return new CheckoutQuoteDto(items, breakdown);
     }
 

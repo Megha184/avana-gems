@@ -41,6 +41,16 @@ public class CartService {
         return toDto(cart);
     }
 
+    /**
+     * Returns the user's existing cart, or a transient empty {@link Cart} if none exists.
+     * Unlike {@link #getOrCreate(Long)} this performs NO insert, so it is safe to use inside
+     * a read-only transaction (e.g. checkout quote).
+     */
+    @Transactional(readOnly = true)
+    public Cart findForPricing(Long userId) {
+        return cartRepository.findByUserId(userId).orElseGet(Cart::new);
+    }
+
     @Transactional
     public CartDto addItem(Long userId, AddItemRequest req) {
         if (req.qty() <= 0) {
@@ -104,7 +114,7 @@ public class CartService {
                 .orElse(null);
     }
 
-    private static CartDto toDto(Cart cart) {
+    public static CartDto toDto(Cart cart) {
         List<CartItemDto> items = cart.getItems().stream()
                 .map(CartService::toItemDto)
                 .toList();
