@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
+import { CartProvider } from './cart/CartContext'
 import { StoreHeader } from './components/StoreHeader'
 import { HomePage } from './pages/HomePage'
 import { ListingPage } from './pages/ListingPage'
@@ -11,19 +12,21 @@ import './components/catalog.css'
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <StoreHeader />
-        <main className="store-main">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/shop" element={<ListingPage />} />
-            <Route path="/collections/:slug" element={<ListingPage />} />
-            <Route path="/products/:slug" element={<ProductPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-          </Routes>
-        </main>
-      </BrowserRouter>
+      <CartProvider>
+        <BrowserRouter>
+          <StoreHeader />
+          <main className="store-main">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/shop" element={<ListingPage />} />
+              <Route path="/collections/:slug" element={<ListingPage />} />
+              <Route path="/products/:slug" element={<ProductPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+            </Routes>
+          </main>
+        </BrowserRouter>
+      </CartProvider>
     </AuthProvider>
   )
 }

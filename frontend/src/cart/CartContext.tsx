@@ -1,0 +1,69 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { addToCart, getCart, removeCartItem, updateCartItem, type Cart } from '../api/cart'
+import { useAuth } from '../auth/AuthContext'
+
+interface CartContextValue {
+  cart: Cart | null
+  itemCount: number
+  loading: boolean
+  refresh: () => Promise<void>
+  add: (variantId: number, qty: number) => Promise<void>
+  update: (variantId: number, qty: number) => Promise<void>
+  remove: (variantId: number) => Promise<void>
+}
+
+const CartContext = createContext<CartContextValue | null>(null)
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  const [cart, setCart] = useState<Cart | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const refresh = useCallback(async () => {
+    if (!user) {
+      setCart(null)
+      return
+    }
+    setLoading(true)
+    try {
+      setCart(await getCart())
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!user) {
+      setCart(null)
+      return
+    }
+    refresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user])
+
+  const add = async (variantId: number, qty: number) => {
+    setCart(await addToCart(variantId, qty))
+  }
+
+  const update = async (variantId: number, qty: number) => {
+    setCart(await updateCartItem(variantId, qty))
+  }
+
+  const remove = async (variantId: number) => {
+    setCart(await removeCartItem(variantId))
+  }
+
+  return (
+    <CartContext.Provider
+      value={{ cart, itemCount: cart?.itemCount ?? 0, loading, refresh, add, update, remove }}
+    >
+      {children}
+    </CartContext.Provider>
+  )
+}
+
+export function useCart(): CartContextValue {
+  const ctx = useContext(CartContext)
+  if (!ctx) throw new Error('useCart must be used within CartProvider')
+  return ctx
+}
