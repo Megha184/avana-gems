@@ -14,7 +14,8 @@ public record ProductWriteRequest(
         boolean active,
         List<@Pattern(regexp = "^[a-z0-9-]+$") String> collectionSlugs,
         @Valid List<ImageWrite> images,
-        @NotEmpty @Valid List<VariantWrite> variants) {
+        @NotEmpty @Valid List<VariantWrite> variants,
+        String taxCategory) {
 
     public record VariantWrite(
             @NotBlank @Size(max = 120) String label,

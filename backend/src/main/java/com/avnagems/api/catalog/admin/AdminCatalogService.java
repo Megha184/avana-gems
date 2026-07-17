@@ -100,6 +100,9 @@ public class AdminCatalogService {
         p.setCertificationLabel(req.certificationLabel());
         p.setSellingFast(req.sellingFast());
         p.setActive(req.active());
+        p.setTaxCategory((req.taxCategory() == null || req.taxCategory().isBlank())
+                ? Product.DEFAULT_TAX_CATEGORY
+                : req.taxCategory());
         for (VariantWrite v : req.variants()) {
             ProductVariant variant = new ProductVariant();
             variant.setLabel(v.label());

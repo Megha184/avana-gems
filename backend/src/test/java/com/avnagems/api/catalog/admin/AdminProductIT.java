@@ -5,6 +5,8 @@ import com.avnagems.api.auth.Role;
 import com.avnagems.api.auth.User;
 import com.avnagems.api.auth.UserRepository;
 import com.avnagems.api.auth.JwtService;
+import com.avnagems.api.catalog.Product;
+import com.avnagems.api.catalog.ProductRepository;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +22,7 @@ class AdminProductIT extends AbstractIntegrationTest {
     @Autowired TestRestTemplate rest;
     @Autowired UserRepository users;
     @Autowired JwtService jwt;
+    @Autowired ProductRepository products;
 
     private String adminToken;
     private String customerToken;
@@ -133,6 +136,28 @@ class AdminProductIT extends AbstractIntegrationTest {
         List<Map> variants = (List<Map>) res.getBody().get("variants");
         assertThat(variants).hasSize(1);
         assertThat(variants.get(0).get("sku")).isEqualTo("UPD-2");
+    }
+
+    @Test
+    void adminCreatesProductWithTaxCategoryPersistsIt() {
+        Map<String, Object> req = new java.util.HashMap<>(validProduct("tax-cat-prod", "TAX-1"));
+        req.put("taxCategory", "OTHER");
+        ResponseEntity<Map> res = rest.exchange("/api/admin/products", HttpMethod.POST,
+                body(req, adminToken), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        Integer id = (Integer) res.getBody().get("id");
+        Product saved = products.findById(id.longValue()).orElseThrow();
+        assertThat(saved.getTaxCategory()).isEqualTo("OTHER");
+    }
+
+    @Test
+    void adminCreatesProductWithoutTaxCategoryDefaultsToGemstoneJewellery() {
+        ResponseEntity<Map> res = rest.exchange("/api/admin/products", HttpMethod.POST,
+                body(validProduct("no-tax-cat-prod", "TAX-2"), adminToken), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        Integer id = (Integer) res.getBody().get("id");
+        Product saved = products.findById(id.longValue()).orElseThrow();
+        assertThat(saved.getTaxCategory()).isEqualTo(Product.DEFAULT_TAX_CATEGORY);
     }
 
     @Test

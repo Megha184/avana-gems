@@ -13,6 +13,8 @@ import java.util.Set;
 @Table(name = "products")
 public class Product {
 
+    public static final String DEFAULT_TAX_CATEGORY = "GEMSTONE_JEWELLERY";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -54,7 +56,7 @@ public class Product {
     private Instant createdAt;
 
     @Column(name = "tax_category", nullable = false)
-    private String taxCategory = "GEMSTONE_JEWELLERY";
+    private String taxCategory = DEFAULT_TAX_CATEGORY;
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductVariant> variants = new ArrayList<>();
