@@ -18,12 +18,12 @@ export interface Address {
 export interface AddressInput {
   name: string
   line1: string
-  line2?: string | null
+  line2?: string
   city: string
   state: string
   pincode: string
   phone: string
-  makeDefault?: boolean
+  makeDefault: boolean
 }
 
 export interface PriceBreakdown {

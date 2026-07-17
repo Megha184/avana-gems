@@ -30,6 +30,7 @@ describe('orders api', () => {
       state: 'MH',
       pincode: '400001',
       phone: '9999999999',
+      makeDefault: false,
     }
     await createAddress(input)
     expect(client.api).toHaveBeenCalledWith('/api/addresses', { method: 'POST', body: input })

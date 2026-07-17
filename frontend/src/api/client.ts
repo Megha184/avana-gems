@@ -73,5 +73,8 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     const body = await res.json().catch(() => ({ code: 'UNKNOWN', message: res.statusText }))
     throw new ApiClientError(body.code ?? 'UNKNOWN', body.message ?? '', res.status)
   }
+  if (res.status === 204 || res.headers?.get('content-length') === '0') {
+    return undefined as T
+  }
   return (await res.json()) as T
 }

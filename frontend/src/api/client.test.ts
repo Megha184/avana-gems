@@ -36,6 +36,12 @@ describe('api client', () => {
       .rejects.toMatchObject({ code: 'EMAIL_TAKEN', status: 409 })
   })
 
+  it('resolves to undefined on 204 No Content without parsing JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })))
+
+    await expect(api('/api/addresses/1', { method: 'DELETE' })).resolves.toBeUndefined()
+  })
+
   it('refreshes once on 401 then retries original request', async () => {
     tokenStore.set({ accessToken: 'STALE', refreshToken: 'RT' })
     const fetchMock = vi.fn()
