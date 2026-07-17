@@ -17,7 +17,7 @@ import { formatInr } from '../lib/format'
 
 export function CheckoutPage() {
   const navigate = useNavigate()
-  const { cart } = useCart()
+  const { cart, refresh } = useCart()
   const [addresses, setAddresses] = useState<Address[]>([])
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null)
   const [showAddressForm, setShowAddressForm] = useState(false)
@@ -40,6 +40,7 @@ export function CheckoutPage() {
       .then(setQuote)
       .catch((e) => {
         if (e instanceof ApiClientError) setError(e.message)
+        else setError('Could not load price. Please try again.')
       })
   }, [paymentMode])
 
@@ -59,6 +60,7 @@ export function CheckoutPage() {
     setPlacing(true)
     try {
       const order = await placeOrder(selectedAddressId, 'COD')
+      await refresh()
       navigate(`/orders/${order.id}?placed=1`)
     } catch (e) {
       if (e instanceof ApiClientError) setError(e.message)
@@ -145,6 +147,9 @@ export function CheckoutPage() {
         ) : (
           <p>Loading price…</p>
         )}
+        {breakdown?.codAllowed === false && (
+          <p className="cod-not-allowed">Cash on delivery isn't available for this order value.</p>
+        )}
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -153,7 +158,7 @@ export function CheckoutPage() {
         type="button"
         className="buy-now"
         onClick={handlePlaceOrder}
-        disabled={!selectedAddressId || isCartEmpty || placing}
+        disabled={!selectedAddressId || isCartEmpty || placing || breakdown?.codAllowed === false}
       >
         {placing ? 'Placing order…' : 'Place order (COD)'}
       </button>

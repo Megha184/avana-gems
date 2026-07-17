@@ -62,7 +62,10 @@ const placedOrder: Order = {
   createdAt: '2026-07-18T00:00:00Z',
 }
 
+const refreshMock = vi.hoisted(() => vi.fn())
+
 beforeEach(() => {
+  refreshMock.mockClear()
   vi.spyOn(ordersApi, 'listAddresses').mockResolvedValue([address])
   vi.spyOn(ordersApi, 'getQuote').mockResolvedValue(quote)
   vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue(placedOrder)
@@ -70,7 +73,7 @@ beforeEach(() => {
     cart: { items: [{ variantId: 10, productName: 'Amethyst', productSlug: 'amethyst', variantLabel: 'Small', sku: 'AM-S', unitMrp: 1000, unitSellingPrice: 1000, qty: 1, stockQty: 5, lineTotal: 1000, inStock: true }], itemCount: 1, subtotal: 1000 },
     itemCount: 1,
     loading: false,
-    refresh: vi.fn(),
+    refresh: refreshMock,
     add: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
@@ -113,5 +116,28 @@ describe('CheckoutPage', () => {
 
     await waitFor(() => expect(ordersApi.placeOrder).toHaveBeenCalledWith(5, 'COD'))
     expect(navigateMock).toHaveBeenCalledWith('/orders/42?placed=1')
+  })
+
+  it('refreshes the cart after placing an order', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText('₹1,079')).toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('radio', { name: /^Jane Doe/ }))
+    await userEvent.click(screen.getByRole('button', { name: /place order/i }))
+
+    await waitFor(() => expect(refreshMock).toHaveBeenCalled())
+  })
+
+  it('disables placing a COD order and shows a note when the quote disallows COD', async () => {
+    vi.spyOn(ordersApi, 'getQuote').mockResolvedValue({
+      ...quote,
+      breakdown: { ...quote.breakdown, codAllowed: false },
+    })
+    renderPage()
+
+    await waitFor(() =>
+      expect(screen.getByText(/cash on delivery isn't available/i)).toBeInTheDocument(),
+    )
+    expect(screen.getByRole('button', { name: /place order/i })).toBeDisabled()
   })
 })
