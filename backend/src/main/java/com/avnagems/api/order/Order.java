@@ -1,0 +1,108 @@
+package com.avnagems.api.order;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "orders")
+public class Order {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private OrderStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_mode", nullable = false)
+    private PaymentMode paymentMode;
+
+    @Column(nullable = false)
+    private BigDecimal subtotal;
+
+    @Column(name = "gst_amount", nullable = false)
+    private BigDecimal gstAmount;
+
+    @Column(name = "cod_fee", nullable = false)
+    private BigDecimal codFee = BigDecimal.ZERO;
+
+    @Column(name = "prepaid_discount", nullable = false)
+    private BigDecimal prepaidDiscount = BigDecimal.ZERO;
+
+    @Column(nullable = false)
+    private BigDecimal total;
+
+    @Column(name = "ship_name", nullable = false)
+    private String shipName;
+
+    @Column(name = "ship_line1", nullable = false)
+    private String shipLine1;
+
+    @Column(name = "ship_line2")
+    private String shipLine2;
+
+    @Column(name = "ship_city", nullable = false)
+    private String shipCity;
+
+    @Column(name = "ship_state", nullable = false)
+    private String shipState;
+
+    @Column(name = "ship_pincode", nullable = false)
+    private String shipPincode;
+
+    @Column(name = "ship_phone", nullable = false)
+    private String shipPhone;
+
+    @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
+    private Instant createdAt;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<OrderItem> items = new ArrayList<>();
+
+    public void addItem(OrderItem item) {
+        item.setOrder(this);
+        items.add(item);
+    }
+
+    public Long getId() { return id; }
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
+    public OrderStatus getStatus() { return status; }
+    public void setStatus(OrderStatus status) { this.status = status; }
+    public PaymentMode getPaymentMode() { return paymentMode; }
+    public void setPaymentMode(PaymentMode paymentMode) { this.paymentMode = paymentMode; }
+    public BigDecimal getSubtotal() { return subtotal; }
+    public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
+    public BigDecimal getGstAmount() { return gstAmount; }
+    public void setGstAmount(BigDecimal gstAmount) { this.gstAmount = gstAmount; }
+    public BigDecimal getCodFee() { return codFee; }
+    public void setCodFee(BigDecimal codFee) { this.codFee = codFee; }
+    public BigDecimal getPrepaidDiscount() { return prepaidDiscount; }
+    public void setPrepaidDiscount(BigDecimal prepaidDiscount) { this.prepaidDiscount = prepaidDiscount; }
+    public BigDecimal getTotal() { return total; }
+    public void setTotal(BigDecimal total) { this.total = total; }
+    public String getShipName() { return shipName; }
+    public void setShipName(String shipName) { this.shipName = shipName; }
+    public String getShipLine1() { return shipLine1; }
+    public void setShipLine1(String shipLine1) { this.shipLine1 = shipLine1; }
+    public String getShipLine2() { return shipLine2; }
+    public void setShipLine2(String shipLine2) { this.shipLine2 = shipLine2; }
+    public String getShipCity() { return shipCity; }
+    public void setShipCity(String shipCity) { this.shipCity = shipCity; }
+    public String getShipState() { return shipState; }
+    public void setShipState(String shipState) { this.shipState = shipState; }
+    public String getShipPincode() { return shipPincode; }
+    public void setShipPincode(String shipPincode) { this.shipPincode = shipPincode; }
+    public String getShipPhone() { return shipPhone; }
+    public void setShipPhone(String shipPhone) { this.shipPhone = shipPhone; }
+    public Instant getCreatedAt() { return createdAt; }
+    public List<OrderItem> getItems() { return items; }
+}
