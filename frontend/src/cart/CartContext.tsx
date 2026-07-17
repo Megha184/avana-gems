@@ -27,31 +27,40 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     try {
       setCart(await getCart())
+    } catch {
+      setCart(null)
     } finally {
       setLoading(false)
     }
   }, [user])
 
   useEffect(() => {
-    if (!user) {
-      setCart(null)
-      return
-    }
     refresh()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user])
+  }, [refresh])
 
-  const add = async (variantId: number, qty: number) => {
-    setCart(await addToCart(variantId, qty))
-  }
+  const add = useCallback(async (variantId: number, qty: number) => {
+    try {
+      setCart(await addToCart(variantId, qty))
+    } catch {
+      // swallow: avoid unhandled rejection; state is left unchanged
+    }
+  }, [])
 
-  const update = async (variantId: number, qty: number) => {
-    setCart(await updateCartItem(variantId, qty))
-  }
+  const update = useCallback(async (variantId: number, qty: number) => {
+    try {
+      setCart(await updateCartItem(variantId, qty))
+    } catch {
+      // swallow: avoid unhandled rejection; state is left unchanged
+    }
+  }, [])
 
-  const remove = async (variantId: number) => {
-    setCart(await removeCartItem(variantId))
-  }
+  const remove = useCallback(async (variantId: number) => {
+    try {
+      setCart(await removeCartItem(variantId))
+    } catch {
+      // swallow: avoid unhandled rejection; state is left unchanged
+    }
+  }, [])
 
   return (
     <CartContext.Provider

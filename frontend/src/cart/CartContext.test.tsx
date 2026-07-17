@@ -90,4 +90,26 @@ describe('CartContext', () => {
     expect(addToCartSpy).toHaveBeenCalledWith(1, 1)
     await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('3'))
   })
+
+  it('does not fetch the cart when logged out and itemCount is 0', async () => {
+    vi.spyOn(authContext, 'useAuth').mockReturnValue({
+      user: null,
+      loading: false,
+      login: vi.fn(),
+      register: vi.fn(),
+      logout: vi.fn(),
+    })
+    const getCartSpy = vi.spyOn(cartApi, 'getCart').mockResolvedValue(cart1)
+
+    render(
+      <CartProvider>
+        <Probe />
+      </CartProvider>,
+    )
+
+    expect(screen.getByTestId('count')).toHaveTextContent('0')
+    // give any (unexpected) async mount effect a chance to run
+    await Promise.resolve()
+    expect(getCartSpy).not.toHaveBeenCalled()
+  })
 })
