@@ -73,6 +73,10 @@ public class AdminCatalogService {
         p.clearVariants();
         p.clearImages();
         p.getCollections().clear();
+        // Force the orphan-removal deletes to flush before apply() re-inserts variants/images,
+        // otherwise Hibernate may order the insert before the delete within the same flush and
+        // trip the unique constraint on sku/slug when the admin edit reuses the same value.
+        products.flush();
         apply(p, req);
         return mapper.toDetail(p, List.of());
     }

@@ -57,9 +57,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleDataIntegrity(
             org.springframework.dao.DataIntegrityViolationException ex) {
-        log.warn("Data integrity violation", ex);
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ApiError("DATA_CONFLICT", "The request conflicts with existing data"));
+        Throwable cause = ex.getMostSpecificCause();
+        if (cause instanceof java.sql.SQLException sql && "23505".equals(sql.getSQLState())) {
+            log.warn("Unique constraint violation", ex);
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ApiError("DATA_CONFLICT", "The request conflicts with existing data"));
+        }
+        log.error("Unexpected data integrity violation", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiError(INTERNAL_ERROR, "an unexpected error occurred"));
     }
 
     @ExceptionHandler(Exception.class)

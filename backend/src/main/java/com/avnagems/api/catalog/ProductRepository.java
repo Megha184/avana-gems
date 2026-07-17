@@ -39,6 +39,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         WHERE p.active = true AND p.id <> :productId
           AND c.id IN (SELECT c2.id FROM Product self JOIN self.collections c2
                        WHERE self.id = :productId)
+        ORDER BY p.id DESC
         """)
     java.util.List<Product> findRelated(@Param("productId") Long productId, Pageable pageable);
 }

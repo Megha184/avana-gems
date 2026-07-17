@@ -28,19 +28,40 @@ export function HomePage() {
   const [bestSellers, setBestSellers] = useState<ProductSummary[]>([])
 
   useEffect(() => {
-    listCollections().then(async (collections: CollectionDto[]) => {
-      const built: Rail[] = []
-      for (const { type, heading } of RAIL_ORDER) {
-        const first = collections
-          .filter((c) => c.collectionType === type)
-          .sort((a, b) => a.sortOrder - b.sortOrder)[0]
-        if (!first) continue
-        const page = await listProducts({ collection: first.slug, size: RAIL_SIZE })
-        built.push({ heading, slug: first.slug, collectionName: first.name, products: page.content })
-      }
-      setRails(built)
-    })
-    listProducts({ sort: 'rating', size: RAIL_SIZE }).then((p) => setBestSellers(p.content))
+    let cancelled = false
+
+    listCollections()
+      .then(async (collections: CollectionDto[]) => {
+        const candidates = RAIL_ORDER.map(({ type, heading }) => {
+          const first = collections
+            .filter((c) => c.collectionType === type)
+            .sort((a, b) => a.sortOrder - b.sortOrder)[0]
+          return first ? { heading, first } : null
+        }).filter((c): c is { heading: string; first: CollectionDto } => c !== null)
+
+        const built = await Promise.all(
+          candidates.map(async ({ heading, first }) => {
+            const page = await listProducts({ collection: first.slug, size: RAIL_SIZE })
+            return { heading, slug: first.slug, collectionName: first.name, products: page.content }
+          })
+        )
+        if (!cancelled) setRails(built)
+      })
+      .catch(() => {
+        // Leave rails empty if the collections/products fetch fails.
+      })
+
+    listProducts({ sort: 'rating', size: RAIL_SIZE })
+      .then((p) => {
+        if (!cancelled) setBestSellers(p.content)
+      })
+      .catch(() => {
+        // Leave best sellers empty if the fetch fails.
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   return (

@@ -134,4 +134,22 @@ class AdminProductIT extends AbstractIntegrationTest {
         assertThat(variants).hasSize(1);
         assertThat(variants.get(0).get("sku")).isEqualTo("UPD-2");
     }
+
+    @Test
+    void updateKeepingSameSkuReturns200() {
+        Map created = rest.exchange("/api/admin/products", HttpMethod.POST,
+                body(validProduct("keep-sku", "KEEP-1"), adminToken), Map.class).getBody();
+        Integer id = (Integer) created.get("id");
+
+        Map<String, Object> update = new java.util.HashMap<>(validProduct("keep-sku", "KEEP-1"));
+        update.put("name", "Admin Product Renamed");
+        update.put("variants", List.of(
+                Map.of("label", "std", "mrp", 1200, "sellingPrice", 950, "stockQty", 5, "sku", "KEEP-1")));
+        ResponseEntity<Map> res = rest.exchange("/api/admin/products/" + id, HttpMethod.PUT,
+                body(update, adminToken), Map.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        List<Map> variants = (List<Map>) res.getBody().get("variants");
+        assertThat(variants).hasSize(1);
+        assertThat(variants.get(0).get("sku")).isEqualTo("KEEP-1");
+    }
 }
