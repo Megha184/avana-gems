@@ -28,15 +28,25 @@ export function ListingPage() {
   const inStock = searchParams.get('inStock') === 'true'
 
   useEffect(() => {
+    let cancelled = false
     setError(null)
-    const params: ProductListParams = { sort, page: pageNo, inStock: inStock || undefined }
+    if (slug) setTitle('')
     const load = slug
-      ? getCollection(slug, params).then((res) => {
-          setTitle(res.collection.name)
+      ? getCollection(slug, { sort, page: pageNo }).then((res) => {
+          if (!cancelled) setTitle(res.collection.name)
           return res.products
         })
-      : listProducts(params)
-    load.then(setPage).catch((e) => setError(e.message ?? 'Failed to load'))
+      : listProducts({ sort, page: pageNo, inStock: inStock || undefined })
+    load
+      .then((p) => {
+        if (!cancelled) setPage(p)
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load')
+      })
+    return () => {
+      cancelled = true
+    }
   }, [slug, sort, pageNo, inStock])
 
   const update = (key: string, value: string | null) => {
@@ -60,14 +70,16 @@ export function ListingPage() {
             ))}
           </select>
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={inStock}
-            onChange={(e) => update('inStock', e.target.checked ? 'true' : null)}
-          />{' '}
-          In stock only
-        </label>
+        {!slug && (
+          <label>
+            <input
+              type="checkbox"
+              checked={inStock}
+              onChange={(e) => update('inStock', e.target.checked ? 'true' : null)}
+            />{' '}
+            In stock only
+          </label>
+        )}
       </div>
 
       {page && page.content.length === 0 && <p>No products found.</p>}
