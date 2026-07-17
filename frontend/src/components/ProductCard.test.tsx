@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import '@testing-library/jest-dom'
-import { render, screen } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { ProductCard } from './ProductCard'
 import type { ProductSummary } from '../api/catalog'
+
+// Without `test.globals`, RTL's built-in afterEach auto-cleanup (which checks
+// for a global `afterEach`) never registers, so we wire it up explicitly.
+afterEach(cleanup)
 
 const base: ProductSummary = {
   id: 1, name: 'Rose Quartz Bracelet', slug: 'rose-quartz-bracelet',
