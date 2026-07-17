@@ -37,3 +37,8 @@
 }
 .store-header nav a { margin-right: 1rem; text-decoration: none; color: inherit; }
 .pagination { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 2rem 0; }
+.product-actions { display: flex; gap: 0.75rem; margin: 1rem 0; }
+.product-actions button { padding: 0.6rem 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.product-actions button:disabled { cursor: not-allowed; opacity: 0.5; }
+.add-to-cart { background: #fff; border: 1px solid #333; color: #333; }
+.buy-now { background: #333; border: 1px solid #333; color: #fff; }

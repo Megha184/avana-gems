@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getProduct, type ProductDetail, type VariantDto } from '../api/catalog'
 import { ProductCard } from '../components/ProductCard'
 import { Rating } from '../components/Rating'
+import { useAuth } from '../auth/AuthContext'
+import { useCart } from '../cart/CartContext'
 import { formatInr, hasDiscount } from '../lib/format'
 
 export function ProductPage() {
   const { slug } = useParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { user } = useAuth()
+  const { add } = useCart()
   const [product, setProduct] = useState<ProductDetail | null>(null)
   const [selectedSku, setSelectedSku] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -37,6 +43,27 @@ export function ProductPage() {
   const variant: VariantDto | undefined =
     product.variants.find((v) => v.sku === selectedSku) ?? product.variants[0]
   const mainImage = product.images[0]?.url
+
+  const goToLogin = () => navigate(`/login?redirect=${location.pathname}`)
+
+  const handleAddToCart = async () => {
+    if (!variant) return
+    if (!user) {
+      goToLogin()
+      return
+    }
+    await add(variant.id, 1)
+  }
+
+  const handleBuyNow = async () => {
+    if (!variant) return
+    if (!user) {
+      goToLogin()
+      return
+    }
+    await add(variant.id, 1)
+    navigate('/checkout')
+  }
 
   return (
     <article className="product-detail">
@@ -84,9 +111,22 @@ export function ProductPage() {
           </label>
         )}
 
-        <button className="add-to-cart" disabled={!variant || variant.soldOut}>
-          Add to Cart
-        </button>
+        <div className="product-actions">
+          <button
+            className="add-to-cart"
+            disabled={!variant || variant.soldOut}
+            onClick={handleAddToCart}
+          >
+            Add to Cart
+          </button>
+          <button
+            className="buy-now"
+            disabled={!variant || variant.soldOut}
+            onClick={handleBuyNow}
+          >
+            Buy Now
+          </button>
+        </div>
 
         {product.description && <p className="product-description">{product.description}</p>}
       </div>
