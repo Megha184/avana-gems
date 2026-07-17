@@ -59,4 +59,11 @@ describe('OrdersPage', () => {
 
     expect(await screen.findByText(/no orders yet/i)).toBeInTheDocument()
   })
+
+  it('shows an error message when listOrders rejects', async () => {
+    vi.spyOn(ordersApi, 'listOrders').mockRejectedValue(new Error('boom'))
+    renderPage()
+
+    expect(await screen.findByText(/something went wrong loading your orders/i)).toBeInTheDocument()
+  })
 })

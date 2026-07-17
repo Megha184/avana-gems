@@ -22,8 +22,11 @@ export function OrderDetailPage() {
     getOrder(orderId)
       .then(setOrder)
       .catch((e) => {
-        if (e instanceof ApiClientError) setError(e.message)
-        else setError('Order not found.')
+        if (e instanceof ApiClientError && e.status === 404) {
+          setError('Order not found.')
+        } else {
+          setError('Something went wrong loading this order.')
+        }
       })
   }, [id])
 
@@ -65,8 +68,8 @@ export function OrderDetailPage() {
       <div className="checkout-section">
         <h2>Items</h2>
         <ul className="order-items-list">
-          {order.items.map((item, idx) => (
-            <li key={idx} className="order-item-row">
+          {order.items.map((item) => (
+            <li key={item.sku} className="order-item-row">
               <div>
                 <p className="cart-item-name">{item.productName}</p>
                 <p className="cart-item-variant">{item.variantLabel}</p>

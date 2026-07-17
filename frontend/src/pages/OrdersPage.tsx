@@ -13,15 +13,20 @@ function formatDate(iso: string): string {
 
 export function OrdersPage() {
   const [orders, setOrders] = useState<OrderSummary[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    listOrders().then(setOrders)
+    listOrders()
+      .then(setOrders)
+      .catch(() => setError('Something went wrong loading your orders.'))
   }, [])
 
   return (
     <section className="orders-page">
       <h1>Your orders</h1>
-      {orders === null ? (
+      {error ? (
+        <p className="error">{error}</p>
+      ) : orders === null ? (
         <p>Loading orders…</p>
       ) : orders.length === 0 ? (
         <p>No orders yet. Start shopping to place your first order.</p>
