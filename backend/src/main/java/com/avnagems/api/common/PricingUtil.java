@@ -5,6 +5,8 @@ import java.math.RoundingMode;
 
 public final class PricingUtil {
 
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
     private PricingUtil() {}
 
     /**
@@ -22,5 +24,21 @@ public final class PricingUtil {
                 .divide(mrp, 0, RoundingMode.HALF_UP);
         int value = pct.intValue();
         return Math.max(0, Math.min(100, value));
+    }
+
+    /**
+     * GST component contained within a GST-inclusive gross amount, for the given
+     * whole-or-fractional rate percent. gst = gross - gross / (1 + rate/100).
+     * Rounded HALF_UP to 2 decimals. Returns 0.00 when gross null/&le;0 or rate null/&le;0.
+     */
+    public static BigDecimal inclusiveGstComponent(BigDecimal grossInclusive, BigDecimal ratePercent) {
+        if (grossInclusive == null || ratePercent == null
+                || grossInclusive.compareTo(BigDecimal.ZERO) <= 0
+                || ratePercent.compareTo(BigDecimal.ZERO) <= 0) {
+            return new BigDecimal("0.00");
+        }
+        BigDecimal divisor = BigDecimal.ONE.add(ratePercent.divide(HUNDRED, 10, RoundingMode.HALF_UP));
+        BigDecimal base = grossInclusive.divide(divisor, 2, RoundingMode.HALF_UP);
+        return grossInclusive.subtract(base).setScale(2, RoundingMode.HALF_UP);
     }
 }

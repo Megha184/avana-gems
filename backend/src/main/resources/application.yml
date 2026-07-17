@@ -14,3 +14,14 @@ avna:
     secret: ${AVNA_JWT_SECRET:}
     access-ttl-minutes: 15
     refresh-ttl-days: 7
+  pricing:
+    # GST is inclusive in displayed prices. Rates per product tax_category.
+    # CONFIRM EXACT RATES WITH CA before go-live; change here + restart, no code change.
+    gst:
+      default-rate-percent: 18
+      rates:
+        GEMSTONE_JEWELLERY: 3
+    cod:
+      fee: 50
+      max-order-total: 5000
+    prepaid-discount-percent: 5
