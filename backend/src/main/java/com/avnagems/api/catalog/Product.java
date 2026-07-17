@@ -53,6 +53,9 @@ public class Product {
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private Instant createdAt;
 
+    @Column(name = "tax_category", nullable = false)
+    private String taxCategory = "GEMSTONE_JEWELLERY";
+
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ProductVariant> variants = new ArrayList<>();
 
@@ -107,6 +110,8 @@ public class Product {
     public int getMaxDiscountPercent() { return maxDiscountPercent; }
     public int getTotalStock() { return totalStock; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getTaxCategory() { return taxCategory; }
+    public void setTaxCategory(String taxCategory) { this.taxCategory = taxCategory; }
     public List<ProductVariant> getVariants() { return variants; }
     public List<ProductImage> getImages() { return images; }
     public Set<Collection> getCollections() { return collections; }
