@@ -6,6 +6,7 @@ import com.avnagems.api.auth.UserRepository;
 import com.avnagems.api.catalog.Product;
 import com.avnagems.api.catalog.ProductRepository;
 import com.avnagems.api.catalog.ProductVariant;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,7 @@ class OrderRepositoryIT extends AbstractIntegrationTest {
     @Autowired OrderRepository orders;
     @Autowired ProductRepository products;
     @Autowired UserRepository users;
+    @Autowired EntityManager entityManager;
 
     private Long userId;
     private Long otherUserId;
@@ -120,6 +122,12 @@ class OrderRepositoryIT extends AbstractIntegrationTest {
     void savesAndFindsOrderWithItemsByUserId() {
         Order saved = orders.save(buildOrder(userId));
 
+        // Force a real DB round-trip: flush pending inserts, then clear the L1
+        // cache so findByIdAndUserId rehydrates from an actual SELECT instead of
+        // returning the identical in-memory instance.
+        entityManager.flush();
+        entityManager.clear();
+
         Optional<Order> found = orders.findByIdAndUserId(saved.getId(), userId);
         assertThat(found).isPresent();
         Order order = found.get();
@@ -129,6 +137,7 @@ class OrderRepositoryIT extends AbstractIntegrationTest {
         assertThat(order.getTotal()).isEqualByComparingTo("3140.00");
         assertThat(order.getShipCity()).isEqualTo("Mumbai");
         assertThat(order.getItems().get(0).getVariant().getId()).isEqualTo(variant.getId());
+        assertThat(order.getItems().get(0).getOrder().getId()).isEqualTo(order.getId());
     }
 
     @Test
