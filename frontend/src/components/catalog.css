@@ -76,3 +76,22 @@
 .price-summary { margin: 0; }
 .price-row { display: flex; justify-content: space-between; padding: 0.25rem 0; }
 .price-row-total { font-weight: 700; border-top: 1px solid #eee; margin-top: 0.5rem; padding-top: 0.5rem; }
+
+.orders-page, .order-detail-page { max-width: 720px; margin: 0 auto; }
+.orders-list { list-style: none; padding: 0; margin: 1.5rem 0; }
+.order-summary-card { border: 1px solid #eee; border-radius: 12px; margin-bottom: 1rem; }
+.order-summary-card a { display: block; padding: 1rem; text-decoration: none; color: inherit; }
+.order-summary-row { display: flex; justify-content: space-between; align-items: center; }
+.order-summary-row + .order-summary-row { margin-top: 0.5rem; color: #666; font-size: 0.9rem; }
+.order-summary-id { font-weight: 600; }
+.order-summary-status { font-size: 0.85rem; color: #666; }
+.order-summary-total { font-weight: 600; color: #333; }
+.order-placed-banner {
+  background: #e8f5e9; color: #2e7d32; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 600;
+}
+.order-status { color: #666; }
+.order-items-list { list-style: none; padding: 0; margin: 1rem 0; }
+.order-item-row {
+  display: grid; grid-template-columns: 1fr auto auto auto; gap: 1rem; align-items: center;
+  padding: 1rem 0; border-bottom: 1px solid #eee;
+}

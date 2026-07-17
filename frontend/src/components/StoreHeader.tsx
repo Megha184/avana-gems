@@ -13,6 +13,7 @@ export function StoreHeader() {
         <Link to="/cart">Cart{itemCount > 0 ? ` (${itemCount})` : ''}</Link>
         {user ? (
           <>
+            <Link to="/orders">Orders</Link>
             <span>Hi, {user.name}</span>{' '}
             <button onClick={logout}>Sign out</button>
           </>
