@@ -60,12 +60,12 @@ describe('ProductPage', () => {
   it('shows the first variant price and switches on selection', async () => {
     vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
     renderAt('amethyst-cluster')
-    await waitFor(() => expect(screen.getByText('Amethyst Cluster')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
     expect(screen.getByText('₹800')).toBeInTheDocument()
 
     await userEvent.selectOptions(screen.getByLabelText(/variant/i), 'AM-L')
     expect(screen.getByText('₹1,800')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /add to cart/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /add to ritual/i })).toBeDisabled()
   })
 
   it('renders not-found on 404', async () => {
@@ -88,9 +88,9 @@ describe('ProductPage', () => {
       loading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(),
     })
     renderAt('amethyst-cluster')
-    await waitFor(() => expect(screen.getByText('Amethyst Cluster')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
 
-    await userEvent.click(screen.getByRole('button', { name: /add to cart/i }))
+    await userEvent.click(screen.getByRole('button', { name: /add to ritual/i }))
     expect(add).toHaveBeenCalledWith(10, 1)
     expect(navigateMock).not.toHaveBeenCalled()
   })
@@ -107,9 +107,9 @@ describe('ProductPage', () => {
       loading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(),
     })
     renderAt('amethyst-cluster')
-    await waitFor(() => expect(screen.getByText('Amethyst Cluster')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
 
-    await userEvent.click(screen.getByRole('button', { name: /buy now/i }))
+    await userEvent.click(screen.getByRole('button', { name: /set your intention/i }))
     expect(add).toHaveBeenCalledWith(10, 1)
     expect(navigateMock).toHaveBeenCalledWith('/checkout')
   })
@@ -125,9 +125,9 @@ describe('ProductPage', () => {
       user: null, loading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(),
     })
     renderAt('amethyst-cluster')
-    await waitFor(() => expect(screen.getByText('Amethyst Cluster')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
 
-    await userEvent.click(screen.getByRole('button', { name: /add to cart/i }))
+    await userEvent.click(screen.getByRole('button', { name: /add to ritual/i }))
     expect(add).not.toHaveBeenCalled()
     expect(navigateMock).toHaveBeenCalledWith('/login?redirect=/products/amethyst-cluster')
   })
