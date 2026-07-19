@@ -3,7 +3,7 @@
 **Date:** 2026-07-19
 **Status:** Approved (brainstorming complete)
 **Depends on:** Phases 1–3 (auth, catalog, cart/orders/COD). Frontend: React 19 + Vite + TS.
-**Design source:** User's Stitch export (a storefront product-page mockup) — the authoritative visual reference for tokens, typography, components, and voice.
+**Design source:** User's Stitch exports — **four** reference pages sharing one token system: (1) Product detail, (2) Home ("Jewelry for the Divine Soul"), (3) Our Philosophy ("From Earth to Soul"), (4) Collection/Listing ("The Rare Collections"). These are the authoritative visual reference for tokens, typography, components, layout, and voice. All four use the identical `tailwind.config` in §3–§5.
 
 ---
 
@@ -11,8 +11,8 @@
 
 Replace the current plain `catalog.css` styling layer with a **shared design system** ported from the Stitch mockup, and **restyle every existing storefront page** to it. Adopt the **full luxury-spiritual brand voice** ("Add to Ritual", "Soulstar Echoes", etc.). The next phase (admin UI) inherits this design system; Razorpay comes after.
 
-**In scope:** design tokens, Tailwind build integration, fonts/icons, base components, restyle of all storefront pages + shared components, brand-voice copy pass.
-**Out of scope (YAGNI):** admin UI (Phase 5), Razorpay/payment (Phase 6), backend changes, new features/pages, dark mode (the Stitch export defines a light palette only — see §7), the "Ask a Crystal Expert" chat FAB backend (render as a decorative/no-op link for now).
+**In scope:** design tokens, Tailwind build integration, fonts/icons, base components, restyle of all storefront pages + shared components, ONE new static page (`/philosophy`), brand-voice copy pass.
+**Out of scope (YAGNI):** admin UI (Phase 5), Razorpay/payment (Phase 6), **backend changes**, dark mode (the Stitch exports ship a light palette only — see §7), and every not-yet-built feature the mockups depict — blog, testimonials/reviews content, "Find Your Stone" AI matcher, wishlist/favorites, search, consultation booking, chat FAB, user-avatar menu — which render as static/decorative/inert per §12 (no new backend, no fake data presented as real).
 
 ---
 
@@ -100,9 +100,18 @@ Apply the luxury-spiritual voice across the storefront. Canonical replacements (
 
 ---
 
-## 9. Pages to restyle (existing, all in `frontend/src`)
+## 9. Pages to restyle / add (all in `frontend/src`)
 
-`HomePage` (hero + shop-by rails + best sellers + trust strip + testimonials/FAQ blocks per voice), `ListingPage` (collection/shop grid, filters, sort, pagination), `ProductPage` (gallery + thumbnails, info, benefits, specs accordion, "Soul of the Stone" story, "Complete the Ritual" related, "Soulstar Echoes" reviews-summary placeholder), `ProductCard`, `CartPage`, `CheckoutPage` (address, COD, ONLINE-disabled note, quote summary), `OrdersPage`, `OrderDetailPage` (+ `?placed=1` banner), `LoginPage`, `RegisterPage`, `StoreHeader`, `Rating`, new `Footer`. Reviews list/content is not built yet (future phase) — restyle only what exists; render tasteful placeholders where the mockup shows not-yet-built sections (reviews list), clearly non-functional.
+Per-page layout is taken from the matching Stitch reference; wire real data/behaviour where it exists, render decorative/static blocks where no backend exists yet (see §12).
+
+- **`HomePage`** (home reference): fixed glass nav; full-bleight **hero** (headline + subcopy + "Explore Collections" / "Our Philosophy" CTAs); **The Avna Story** (image + copy + "Read Our Story"); **Sacred Curations** bento grid of collections (maps to real typed collections — §12); **Blessing of the Month** featured product (a real featured/best-seller product, INR pricing, "Add to Sanctuary (Cart)"); **Gems & Soul** blog rail (static/decorative — no blog backend); **Soulstars** testimonial carousel (static — no reviews backend); **Join the Soul Circle** newsletter (inert form); `Footer`.
+- **`PhilosophyPage`** (NEW static page, `/philosophy`, philosophy reference): "From Earth to Soul" split hero; **Alchemy of Intention** 4-stage process (Ethical Sourcing / Sacred Cleansing / Divine Design / Soul Blessing); **Meet the Curator** (static bio); **Conscious Luxury** sustainability trio; **Find Your Stone** intention tiles (decorative — the "AI matcher" is NOT built; render tiles as links to filtered listing or inert). Pure static content, no backend.
+- **`ListingPage`** (collection/listing reference): category header with `pattern-bg`; **sidebar filters** styled per mockup but wired to REAL facets — collection (typed STONE/PURPOSE/ZODIAC/CURATED), price range, in-stock, sort (§12); responsive product grid of `ProductCard`; **pagination** ("Showing X of N"); optional inserted "The Genesis / Ethically Sourced" origin banner (static); consultation CTA (inert/decorative).
+- **`ProductPage`** (product-detail reference): gallery + thumbnails (`thumbnail-active`), info (badge, INR price + strike-through MRP + %OFF, benefits list, variant selector), "Add to Ritual"/"Set Your Intention" buttons (login-gated, sold-out disabling preserved), trust icons, **The Soul of the Stone** story, specs **accordion**, **Complete the Ritual** related products (real), **Soulstar Echoes** reviews summary (static placeholder — reviews not built).
+- **`ProductCard`**: `aspect-[4/5]` image, hover scale/`energy-overlay`, intention badge, name (Playfair), INR price + strike-through + %OFF, Sold Out badge, Rating; links to PDP (card-level quick-add deferred — §12).
+- **`CartPage`**, **`CheckoutPage`** (address, COD, ONLINE-disabled note, quote summary, inline errors), **`OrdersPage`**, **`OrderDetailPage`** (+ `?placed=1` banner): restyle to the token system + voice; behaviour unchanged from Phase 3.
+- **`LoginPage`**, **`RegisterPage`**: restyle to tokens/voice.
+- Shared: **`StoreHeader`** (glass nav, centered brand, label-caps links incl. new "Our Philosophy", search icon [decorative — §12], cart w/ count badge, account/orders when authed), **`Rating`**, new **`Footer`** (per the reference footers — brand, Sanctuary/Collections link columns, newsletter, socials).
 
 ---
 
@@ -122,3 +131,20 @@ Apply the luxury-spiritual voice across the storefront. Canonical replacements (
 - **Token fidelity:** colors/fonts/spacing are copied verbatim from the export; do not "improve" values.
 - **No backend changes** — this is purely the frontend styling layer + copy. Money/data still come from the existing APIs.
 - **Reviews UI** referenced by the mockup is a future phase; only placeholders here.
+
+---
+
+## 12. Mockup ↔ reality reconciliation (important)
+
+The Stitch mockups depict an aspirational store; several elements have no backend yet or conflict with real data. Resolutions (no backend work this phase):
+
+- **Currency:** mockups show mixed `$`/`INR`. The app is **INR-only** — use `formatInr` everywhere; ignore mockup `$` values.
+- **Listing sidebar filters:** the mockup shows "Spiritual Resonance / Gemstone Type / Energy Centers (Chakra)". Wire the sidebar to the **real** facets only: typed collections (STONE→"Gemstone Type", PURPOSE→"Spiritual Resonance", ZODIAC), plus price range, in-stock, and sort — using the existing `listProducts`/`getCollection` params. **Chakra/Energy Centers has no backend** → omit or render as visual-only disabled chips clearly non-interactive. Do not invent filter params the API doesn't accept.
+- **Card quick-add:** mockups show an add-to-cart button on the product card. `ProductSummary` has **no variant id**, so a card cannot add to cart without a backend DTO change (out of scope). The card links to the PDP (where variant selection + add lives); the hover "add" control, if shown, navigates to the PDP. (Same accepted deviation as Phase 3.)
+- **Search:** header shows a search field/icon. There is **no search endpoint wired to the SPA** and Phase 2 deliberately shipped no search box. Render the search **icon decoratively** (or omit); full search is a future phase. Do not fake results.
+- **Blog ("Gems & Soul"), Testimonials ("Soulstars"), "Find Your Stone" matcher, Meet-the-Curator bio, consultation CTA, wishlist/favorites, user-avatar menu, chat FAB, newsletter:** no backend → render as **static content / decorative / inert** (forms don't submit; buttons are no-ops or link to existing pages). Clearly not presented as functional. Testimonial/curator/blog copy is on-brand static text, not fabricated user data.
+- **Home "Sacred Curations" bento & rails:** populate from **real typed collections** (Phase 2 `listCollections`); if fewer collections exist than the bento has slots, fill remaining slots gracefully (fewer tiles, no empty boxes).
+- **"Blessing of the Month" / best-seller:** pick from real catalog (e.g. first best-seller/active product) — no new "featured" backend flag this phase.
+- **Voice vs. data:** decorative copy adopts the full voice; **never** rename API fields, routes, order statuses, or params (§8 guardrail).
+
+Any of these that you'd rather build for real (e.g. search, a `featured` flag) becomes its own future phase.
