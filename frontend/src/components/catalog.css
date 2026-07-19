@@ -1,3 +1,4 @@
+@layer avna-legacy {
 .product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -94,4 +95,5 @@
 .order-item-row {
   display: grid; grid-template-columns: 1fr auto auto auto; gap: 1rem; align-items: center;
   padding: 1rem 0; border-bottom: 1px solid #eee;
+}
 }
