@@ -1,0 +1,46 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  darkMode: 'class',
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        error: '#ba1a1a', 'surface-tint': '#735c00', 'on-tertiary-container': '#6706ab',
+        'primary-fixed-dim': '#e9c349', 'primary-fixed': '#ffe088', 'on-error-container': '#93000a',
+        'surface-bright': '#fcf9f8', 'secondary-fixed-dim': '#c6c6c7', 'on-secondary-fixed': '#1a1c1c',
+        secondary: '#5d5f5f', 'on-tertiary': '#ffffff', 'tertiary-fixed-dim': '#dfb7ff',
+        'on-surface-variant': '#4d4635', 'on-primary-fixed': '#241a00', 'primary-container': '#d4af37',
+        'cream-bg': '#FDFCF9', 'surface-container-lowest': '#ffffff', tertiary: '#8333c6',
+        'surface-container-highest': '#e4e2e1', 'surface-container': '#f0eded', 'secondary-container': '#dfe0e0',
+        'on-tertiary-fixed': '#2d004f', 'tertiary-fixed': '#f1daff', primary: '#735c00',
+        'on-primary-fixed-variant': '#574500', 'on-tertiary-fixed-variant': '#690bac', 'on-background': '#1b1c1c',
+        'on-primary-container': '#554300', 'pearl-white': '#FFFFFF', 'on-secondary-container': '#616363',
+        'emerald-accent': '#50C878', 'surface-variant': '#e4e2e1', 'on-secondary-fixed-variant': '#454747',
+        'on-surface': '#1b1c1c', 'error-container': '#ffdad6', 'outline-variant': '#d0c5af',
+        'on-secondary': '#ffffff', surface: '#fcf9f8', background: '#fcf9f8', 'inverse-surface': '#303030',
+        outline: '#7f7663', 'inverse-on-surface': '#f3f0ef', 'on-error': '#ffffff',
+        'surface-container-low': '#f6f3f2', 'surface-dim': '#dcd9d9', 'secondary-fixed': '#e2e2e2',
+        'on-primary': '#ffffff', 'tertiary-container': '#d29dff', 'inverse-primary': '#e9c349',
+        'surface-container-high': '#eae7e7',
+      },
+      borderRadius: { DEFAULT: '0.125rem', lg: '0.25rem', xl: '0.5rem', full: '0.75rem' },
+      spacing: { 'section-gap': '120px', unit: '8px', gutter: '24px', 'margin-desktop': '64px', 'margin-mobile': '16px' },
+      fontFamily: {
+        'body-lg': ['Montserrat', 'sans-serif'], 'headline-md': ['Playfair Display', 'serif'],
+        'display-lg': ['Playfair Display', 'serif'], 'body-md': ['Montserrat', 'sans-serif'],
+        'headline-lg': ['Playfair Display', 'serif'], 'label-caps': ['Montserrat', 'sans-serif'],
+        'headline-lg-mobile': ['Playfair Display', 'serif'],
+      },
+      fontSize: {
+        'body-lg': ['18px', { lineHeight: '1.6', fontWeight: '400' }],
+        'headline-md': ['24px', { lineHeight: '1.3', fontWeight: '500' }],
+        'display-lg': ['48px', { lineHeight: '1.1', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '1.2', fontWeight: '600' }],
+        'label-caps': ['12px', { lineHeight: '1.0', letterSpacing: '0.15em', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '1.2', fontWeight: '600' }],
+      },
+    },
+  },
+  plugins: [require('@tailwindcss/forms'), require('@tailwindcss/container-queries')],
+}
