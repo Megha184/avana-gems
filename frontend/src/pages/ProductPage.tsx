@@ -312,37 +312,35 @@ export function ProductPage() {
         </section>
       )}
 
-      {/* Soulstar Echoes: static reviews-summary placeholder (reviews not built, spec §12) */}
+      {/* Soulstar Echoes: honest reviews placeholder — real aggregate only, no fabricated reviews (spec §12) */}
       <section className="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop py-section-gap">
         <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
           <div>
             <h2 className="font-display-lg text-display-lg">Soulstar Echoes</h2>
-            <p className="text-body-lg text-secondary mt-2">Verified experiences from our spiritual community.</p>
-          </div>
-          <div className="flex items-center gap-4 border-b border-primary-container pb-2">
-            <span className="font-headline-lg text-headline-lg text-primary">{product.avgRating}</span>
-            <span className="text-outline font-label-caps">{product.reviewCount} REVIEWS</span>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter">
-          <div className="bg-surface-container-low p-8">
-            <Rating value={5} count={1} />
-            <p className="text-body-md text-on-surface-variant italic mt-4">
-              "Holding this stone during meditation has shifted my whole energy. It feels like it was made for me."
+            <p className="text-body-lg text-secondary mt-2">
+              Reflections from the Avna community — coming soon.
             </p>
-            <p className="font-label-caps text-primary mt-4">— A Soulstar member</p>
           </div>
-          <div className="bg-surface-container-low p-8">
-            <Rating value={4} count={1} />
-            <p className="text-body-md text-on-surface-variant italic mt-4">
-              "Beautiful craftsmanship and a genuinely calming presence to carry with me."
-            </p>
-            <p className="font-label-caps text-primary mt-4">— A Soulstar member</p>
-          </div>
+          {product.reviewCount > 0 && (
+            <div className="flex items-center gap-4 border-b border-primary-container pb-2">
+              <span className="font-headline-lg text-headline-lg text-primary">{product.avgRating}</span>
+              <span className="text-outline font-label-caps">{product.reviewCount} REVIEWS</span>
+            </div>
+          )}
         </div>
-        <p className="text-body-md text-outline text-center mt-12">
-          Full verified reviews are coming soon — check back for more Soulstar Echoes.
-        </p>
+        <div className="bg-surface-container-low p-12 text-center">
+          <span className="material-symbols-outlined text-primary text-[40px] mb-4">reviews</span>
+          {product.reviewCount > 0 ? (
+            <p className="text-body-lg text-on-surface-variant">
+              This piece holds an average rating of {product.avgRating} from {product.reviewCount}{' '}
+              {product.reviewCount === 1 ? 'reflection' : 'reflections'}. Written reviews are coming soon.
+            </p>
+          ) : (
+            <p className="text-body-lg text-on-surface-variant">
+              No reflections yet — be the first to share your experience once you receive your piece.
+            </p>
+          )}
+        </div>
       </section>
     </article>
   )
