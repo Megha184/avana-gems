@@ -5,6 +5,7 @@ import { CartProvider } from './cart/CartContext'
 import { StoreHeader } from './components/StoreHeader'
 import { Footer } from './components/Footer'
 import { HomePage } from './pages/HomePage'
+import { PhilosophyPage } from './pages/PhilosophyPage'
 import { ListingPage } from './pages/ListingPage'
 import { ProductPage } from './pages/ProductPage'
 import { LoginPage } from './pages/LoginPage'
@@ -24,6 +25,7 @@ export default function App() {
           <main className="store-main pt-24">
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/philosophy" element={<PhilosophyPage />} />
               <Route path="/shop" element={<ListingPage />} />
               <Route path="/collections/:slug" element={<ListingPage />} />
               <Route path="/products/:slug" element={<ProductPage />} />
