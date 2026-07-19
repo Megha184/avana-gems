@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   getCollection,
+  listCollections,
   listProducts,
+  type CollectionDto,
   type PageResponse,
   type ProductListParams,
   type ProductSummary,
@@ -16,16 +18,33 @@ const SORTS: { value: NonNullable<ProductListParams['sort']>; label: string }[] 
   { value: 'rating', label: 'Top Rated' },
 ]
 
+const FACET_GROUPS: { type: CollectionDto['collectionType']; heading: string }[] = [
+  { type: 'PURPOSE', heading: 'Spiritual Resonance' },
+  { type: 'STONE', heading: 'Gemstone Type' },
+  { type: 'ZODIAC', heading: 'Zodiac' },
+]
+
 export function ListingPage() {
   const { slug } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const [page, setPage] = useState<PageResponse<ProductSummary> | null>(null)
   const [title, setTitle] = useState(slug ? '' : 'Shop All')
   const [error, setError] = useState<string | null>(null)
+  const [collections, setCollections] = useState<CollectionDto[]>([])
 
   const sort = (searchParams.get('sort') ?? 'newest') as NonNullable<ProductListParams['sort']>
   const pageNo = Number(searchParams.get('page') ?? '0')
   const inStock = searchParams.get('inStock') === 'true'
+  const minPrice = searchParams.get('minPrice') ?? ''
+  const maxPrice = searchParams.get('maxPrice') ?? ''
+
+  useEffect(() => {
+    listCollections()
+      .then((fetched) => setCollections(fetched))
+      .catch(() => {
+        // Leave sidebar facets empty if the collections fetch fails.
+      })
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -36,7 +55,13 @@ export function ListingPage() {
           if (!cancelled) setTitle(res.collection.name)
           return res.products
         })
-      : listProducts({ sort, page: pageNo, inStock: inStock || undefined })
+      : listProducts({
+          sort,
+          page: pageNo,
+          inStock: inStock || undefined,
+          minPrice: minPrice ? Number(minPrice) : undefined,
+          maxPrice: maxPrice ? Number(maxPrice) : undefined,
+        })
     load
       .then((p) => {
         if (!cancelled) setPage(p)
@@ -47,7 +72,7 @@ export function ListingPage() {
     return () => {
       cancelled = true
     }
-  }, [slug, sort, pageNo, inStock])
+  }, [slug, sort, pageNo, inStock, minPrice, maxPrice])
 
   const update = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams)
@@ -58,49 +83,138 @@ export function ListingPage() {
   }
 
   return (
-    <section className="listing">
-      <h1>{title}</h1>
-      {error && <p className="error">{error}</p>}
-      <div className="catalog-controls">
-        <label>
-          Sort:{' '}
-          <select value={sort} onChange={(e) => update('sort', e.target.value)}>
-            {SORTS.map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
-            ))}
-          </select>
-        </label>
-        {!slug && (
-          <label>
-            <input
-              type="checkbox"
-              checked={inStock}
-              onChange={(e) => update('inStock', e.target.checked ? 'true' : null)}
-            />{' '}
-            In stock only
-          </label>
-        )}
-      </div>
-
-      {page && page.content.length === 0 && <p>No products found.</p>}
-      <div className="product-grid">
-        {page?.content.map((p) => <ProductCard key={p.id} product={p} />)}
-      </div>
-
-      {page && page.totalPages > 1 && (
-        <div className="pagination">
-          <button disabled={pageNo <= 0} onClick={() => update('page', String(pageNo - 1))}>
-            Previous
-          </button>
-          <span>Page {pageNo + 1} of {page.totalPages}</span>
-          <button
-            disabled={pageNo + 1 >= page.totalPages}
-            onClick={() => update('page', String(pageNo + 1))}
-          >
-            Next
-          </button>
+    <section className="bg-background text-on-surface">
+      {/* Category header */}
+      <div className="relative py-20 lg:py-32 px-margin-mobile lg:px-margin-desktop overflow-hidden bg-cream-bg">
+        <div className="absolute inset-0 pattern-bg" />
+        <div className="relative z-10 max-w-4xl">
+          <span className="font-label-caps text-label-caps text-primary tracking-[0.2em] mb-4 block uppercase">
+            {slug ? 'Curated Collection' : 'Sacred Adornments'}
+          </span>
+          <h1 className="font-display-lg text-display-lg text-on-surface mb-6">{title}</h1>
+          {error && <p className="error text-error">{error}</p>}
         </div>
-      )}
+        <div className="absolute right-0 bottom-0 opacity-20 lg:opacity-40 select-none pointer-events-none transform translate-y-1/4 translate-x-1/4">
+          <span className="material-symbols-outlined text-[300px] text-primary">diamond</span>
+        </div>
+      </div>
+
+      {/* Filters + grid */}
+      <div className="flex flex-col lg:flex-row px-margin-mobile lg:px-margin-desktop py-12 gap-12">
+        <aside className="w-full lg:w-64 shrink-0">
+          <div className="sticky top-24 space-y-8">
+            <h3 className="font-label-caps text-on-surface mb-4 pb-2 border-b border-outline-variant uppercase">
+              Filters
+            </h3>
+            {FACET_GROUPS.map(({ type, heading }) => {
+              const items = collections.filter((c) => c.collectionType === type)
+              if (items.length === 0) return null
+              return (
+                <div key={type}>
+                  <p className="text-sm font-bold text-primary mb-3 uppercase tracking-wider">{heading}</p>
+                  <div className="flex flex-col gap-2">
+                    {items.map((c) => (
+                      <Link
+                        key={c.slug}
+                        to={`/collections/${c.slug}`}
+                        className="text-body-md text-on-surface-variant hover:text-on-surface transition-colors"
+                      >
+                        {c.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+
+            {!slug && (
+              <div>
+                <p className="text-sm font-bold text-primary mb-3 uppercase tracking-wider">Price Range</p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    placeholder="Min"
+                    value={minPrice}
+                    onChange={(e) => update('minPrice', e.target.value)}
+                    className="w-full rounded border-outline-variant text-body-md"
+                  />
+                  <span className="text-on-surface-variant">-</span>
+                  <input
+                    type="number"
+                    placeholder="Max"
+                    value={maxPrice}
+                    onChange={(e) => update('maxPrice', e.target.value)}
+                    className="w-full rounded border-outline-variant text-body-md"
+                  />
+                </div>
+              </div>
+            )}
+
+            {!slug && (
+              <div>
+                <label className="flex items-center gap-3 cursor-pointer group">
+                  <input
+                    className="rounded border-outline-variant text-primary focus:ring-primary w-4 h-4"
+                    type="checkbox"
+                    checked={inStock}
+                    onChange={(e) => update('inStock', e.target.checked ? 'true' : null)}
+                  />
+                  <span className="text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors">
+                    In stock only
+                  </span>
+                </label>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <div className="flex-1">
+          <div className="flex justify-between items-center mb-8">
+            <p className="text-body-md text-on-surface-variant">
+              Showing {page?.content.length ?? 0} of {page?.totalElements ?? 0} pieces
+            </p>
+            <label>
+              Sort:{' '}
+              <select
+                className="bg-transparent border-none text-body-md font-semibold text-on-surface focus:ring-0 cursor-pointer"
+                value={sort}
+                onChange={(e) => update('sort', e.target.value)}
+              >
+                {SORTS.map((s) => (
+                  <option key={s.value} value={s.value}>{s.label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {page && page.content.length === 0 && <p>No products found.</p>}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-y-12 gap-x-8">
+            {page?.content.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+
+          {page && page.totalPages > 1 && (
+            <div className="mt-20 flex justify-center items-center gap-4">
+              <button
+                className="rounded-full border border-outline-variant text-on-surface hover:bg-primary hover:text-on-primary transition-all px-4 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                disabled={pageNo <= 0}
+                onClick={() => update('page', String(pageNo - 1))}
+              >
+                Previous
+              </button>
+              <span className="text-body-md text-on-surface-variant">
+                Page {pageNo + 1} of {page.totalPages}
+              </span>
+              <button
+                className="rounded-full border border-outline-variant text-on-surface hover:bg-primary hover:text-on-primary transition-all px-4 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                disabled={pageNo + 1 >= page.totalPages}
+                onClick={() => update('page', String(pageNo + 1))}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </section>
   )
 }

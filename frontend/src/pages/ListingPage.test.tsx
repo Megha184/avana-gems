@@ -51,6 +51,36 @@ describe('ListingPage', () => {
     expect(spy).toHaveBeenCalledWith('love', expect.any(Object))
   })
 
+  it('shows the "Showing X of N" count', async () => {
+    const spy = vi.spyOn(catalog, 'listProducts').mockResolvedValue(page)
+    render(
+      <MemoryRouter initialEntries={['/shop']}>
+        <Routes>
+          <Route path="/shop" element={<ListingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByText('Rose Quartz Bracelet')).toBeInTheDocument())
+    expect(screen.getByText('Showing 1 of 1 pieces')).toBeInTheDocument()
+    expect(spy).toHaveBeenCalled()
+  })
+
+  it('hides the in-stock checkbox on collection pages', async () => {
+    vi.spyOn(catalog, 'getCollection').mockResolvedValue({
+      collection: { id: 3, name: 'Love', slug: 'love', collectionType: 'PURPOSE', sortOrder: 1 },
+      products: page,
+    })
+    render(
+      <MemoryRouter initialEntries={['/collections/love']}>
+        <Routes>
+          <Route path="/collections/:slug" element={<ListingPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Love' })).toBeInTheDocument())
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
   it('requests the next page when Next is clicked', async () => {
     const spy = vi.spyOn(catalog, 'listProducts').mockResolvedValue({
       ...page,
