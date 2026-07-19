@@ -33,9 +33,11 @@ describe('ProductCard', () => {
     expect(screen.getByText('Selling Fast')).toBeInTheDocument()
   })
 
-  it('links to the product page', () => {
+  it('links to the product page (no quick-add on the card)', () => {
     renderCard()
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/products/rose-quartz-bracelet')
+    const link = screen.getByRole('link')
+    expect(link).toHaveAttribute('href', '/products/rose-quartz-bracelet')
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('hides discount badge when no discount', () => {
