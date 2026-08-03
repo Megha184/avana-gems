@@ -35,8 +35,8 @@ public class CouponService {
     }
 
     /**
-     * Evaluates a coupon code against an order subtotal. Pure read — never
-     * mutates {@code used_count}, including for quotes against exhausted coupons.
+     * Evaluates a coupon code against an order subtotal for the PLACEMENT path.
+     * Pure read — never mutates {@code used_count}.
      *
      * <p>The code is normalized to uppercase before lookup; codes not matching
      * {@code ^[A-Z0-9_-]{3,40}$} are rejected with COUPON_INVALID (400) without
@@ -47,6 +47,24 @@ public class CouponService {
      */
     @Transactional(readOnly = true)
     public CouponApplication evaluate(String code, BigDecimal subtotal) {
+        return evaluate(code, subtotal, true);
+    }
+
+    /**
+     * Evaluates a coupon code against an order subtotal for the QUOTE path
+     * (Requirement 3.10). Identical to {@link #evaluate(String, BigDecimal)}
+     * except the exhaustion check is skipped: a quote still returns the computed
+     * discount for a coupon whose {@code used_count} has reached its
+     * {@code usage_limit}. The exhaustion gate remains enforced only at placement
+     * redemption ({@link #redeem}). All other validity checks (validity window,
+     * active flag, min_order, percent/flat math) still apply.
+     */
+    @Transactional(readOnly = true)
+    public CouponApplication evaluateForQuote(String code, BigDecimal subtotal) {
+        return evaluate(code, subtotal, false);
+    }
+
+    private CouponApplication evaluate(String code, BigDecimal subtotal, boolean enforceExhaustion) {
         String normalized = normalize(code);
         if (normalized == null || !CODE_PATTERN.matcher(normalized).matches()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "COUPON_INVALID", "Invalid coupon code");
@@ -67,7 +85,8 @@ public class CouponService {
                     HttpStatus.UNPROCESSABLE_ENTITY, "COUPON_MIN_ORDER",
                     "Order subtotal is below the coupon's minimum order amount");
         }
-        if (coupon.getUsageLimit() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
+        if (enforceExhaustion
+                && coupon.getUsageLimit() != null && coupon.getUsedCount() >= coupon.getUsageLimit()) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY, "COUPON_EXHAUSTED", "Coupon usage limit reached");
         }

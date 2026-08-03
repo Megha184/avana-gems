@@ -21,6 +21,8 @@ public record AdminOrderDetailDto(
         String customerEmail,
         String trackingRef,
         String courier,
+        boolean needsManualReview,
+        String needsManualReviewReason,
         Instant createdAt,
         List<OrderStatus> nextTransitions) {
 }

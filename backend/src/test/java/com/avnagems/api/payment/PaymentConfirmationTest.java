@@ -22,9 +22,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -46,6 +48,7 @@ class PaymentConfirmationTest {
     private static final String SQL_STOCK = "stock_qty = stock_qty - ?";
     private static final String SQL_FAILED = "status = 'PAYMENT_FAILED'";
     private static final String SQL_REFUNDED = "status = 'REFUNDED'";
+    private static final String SQL_REFUND_CLAIM = "SET status = 'REFUND_PENDING'";
 
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final PaymentRepository paymentRepository = mock(PaymentRepository.class);
@@ -283,11 +286,16 @@ class PaymentConfirmationTest {
         return p;
     }
 
+    private void winsRefundClaim() {
+        when(jdbc.update(contains(SQL_REFUND_CLAIM), nullable(Object.class))).thenReturn(1);
+    }
+
     @Test
     void fullRefundOnPaidOrderRecordsRefundIntentAsPending() {
         // Requirement 1.14: PAID + captured payment → Razorpay refund call
         // (null amount = full) and the intent recorded as REFUND_PENDING.
         orderStatusIs("PAID");
+        winsRefundClaim();
         Payment payment = capturedRow();
         when(razorpayClient.createRefund("pay_1", null))
                 .thenReturn(new RazorpayRefund("rfnd_1", "pay_1", 150000L, "pending"));
@@ -302,19 +310,78 @@ class PaymentConfirmationTest {
     }
 
     @Test
-    void partialRefundOnDeliveredOrderSendsPaiseAndRecordsAmount() {
+    void fullAmountRefundOnDeliveredOrderIsAccepted() {
+        // FIX 2: a supplied amount equal to the full captured amount is accepted
+        // and always sent to Razorpay as a full refund (null paise).
         orderStatusIs("DELIVERED");
-        Payment payment = capturedRow();
-        when(razorpayClient.createRefund("pay_1", 50000L))
-                .thenReturn(new RazorpayRefund("rfnd_2", "pay_1", 50000L, "pending"));
+        winsRefundClaim();
+        Payment payment = capturedRow(); // captured 1500.00
+        when(razorpayClient.createRefund("pay_1", null))
+                .thenReturn(new RazorpayRefund("rfnd_2", "pay_1", 150000L, "pending"));
 
-        service.refund(ORDER_ID, new BigDecimal("500.00"), null);
+        service.refund(ORDER_ID, new BigDecimal("1500.00"), null);
 
-        // Rupees → paise on send; rupees recorded on the payment row.
-        verify(razorpayClient).createRefund("pay_1", 50000L);
+        verify(razorpayClient).createRefund("pay_1", null);
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUND_PENDING);
         assertThat(payment.getRazorpayRefundId()).isEqualTo("rfnd_2");
-        assertThat(payment.getRefundAmount()).isEqualByComparingTo("500.00");
+        assertThat(payment.getRefundAmount()).isEqualByComparingTo("1500.00");
+    }
+
+    @Test
+    void partialRefundIsRejectedWith422AndNothingChanged() {
+        // FIX 2: v1 supports full refunds only — a partial amount is rejected
+        // before the claim and the Razorpay call, leaving everything unchanged.
+        orderStatusIs("PAID");
+        Payment payment = capturedRow(); // captured 1500.00
+
+        assertThatThrownBy(() -> service.refund(ORDER_ID, new BigDecimal("500.00"), null))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    assertThat(ex.getCode()).isEqualTo("PARTIAL_REFUND_NOT_SUPPORTED");
+                });
+        verifyNoInteractions(razorpayClient);
+        verify(jdbc, never()).update(contains(SQL_REFUND_CLAIM), nullable(Object.class));
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CAPTURED);
+        verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    void concurrentRefundLoserIsRejectedWithoutCallingRazorpay() {
+        // FIX 1: the guarded status claim matched zero rows (another refund won
+        // the race), so createRefund is never reached — REFUND_NOT_ALLOWED (409).
+        orderStatusIs("PAID");
+        when(jdbc.update(contains(SQL_REFUND_CLAIM), nullable(Object.class))).thenReturn(0);
+        Payment payment = capturedRow();
+
+        assertThatThrownBy(() -> service.refund(ORDER_ID, null, null))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getCode()).isEqualTo("REFUND_NOT_ALLOWED");
+                });
+        verifyNoInteractions(razorpayClient);
+        verify(paymentRepository, never()).save(any());
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CAPTURED);
+    }
+
+    @Test
+    void secondSequentialRefundDoesNotCallRazorpayAgain() {
+        // FIX 1: after the first refund moves the payment out of CAPTURED, a
+        // second attempt is rejected and createRefund fires exactly once total.
+        orderStatusIs("PAID");
+        winsRefundClaim();
+        Payment payment = capturedRow();
+        when(razorpayClient.createRefund("pay_1", null))
+                .thenReturn(new RazorpayRefund("rfnd_1", "pay_1", 150000L, "pending"));
+
+        service.refund(ORDER_ID, null, "customer request");
+        assertThatThrownBy(() -> service.refund(ORDER_ID, null, "customer request"))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(ex.getCode()).isEqualTo("REFUND_NOT_ALLOWED");
+                });
+
+        verify(razorpayClient, times(1)).createRefund(anyString(), any());
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.REFUND_PENDING);
     }
 
     @Test
@@ -344,23 +411,6 @@ class PaymentConfirmationTest {
                 });
         verifyNoInteractions(razorpayClient);
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SIGNATURE_VERIFIED);
-        verify(paymentRepository, never()).save(any());
-    }
-
-    @Test
-    void refundAmountExceedingRefundableIs409WithNothingChanged() {
-        // Requirement 1.21: amount > captured minus previously refunded.
-        orderStatusIs("PAID");
-        Payment payment = capturedRow(); // captured 1500.00
-        payment.setRefundAmount(new BigDecimal("1000.00")); // 500.00 refundable
-
-        assertThatThrownBy(() -> service.refund(ORDER_ID, new BigDecimal("600.00"), null))
-                .isInstanceOfSatisfying(ApiException.class, ex -> {
-                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.CONFLICT);
-                    assertThat(ex.getCode()).isEqualTo("REFUND_NOT_ALLOWED");
-                });
-        verifyNoInteractions(razorpayClient);
-        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CAPTURED);
         verify(paymentRepository, never()).save(any());
     }
 

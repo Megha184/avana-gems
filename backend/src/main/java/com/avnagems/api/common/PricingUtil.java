@@ -41,4 +41,31 @@ public final class PricingUtil {
         BigDecimal base = grossInclusive.divide(divisor, 2, RoundingMode.HALF_UP);
         return grossInclusive.subtract(base).setScale(2, RoundingMode.HALF_UP);
     }
+
+    /**
+     * GST component of a single line after order-level discounts are spread across
+     * the goods proportionally: the line's taxable gross is scaled by
+     * {@code (subtotal − couponDiscount − prepaidDiscount) / subtotal} (2dp HALF_UP)
+     * before the inclusive GST backout. This is the shared basis used by both the
+     * pricing engine's stored {@code gst_amount} and the invoice's per-line GST, so
+     * the invoice GST total reconciles exactly with the stored order GST.
+     * Returns 0.00 when subtotal is null/&le;0.
+     */
+    public static BigDecimal discountScaledLineGst(
+            BigDecimal lineGross,
+            BigDecimal subtotal,
+            BigDecimal couponDiscount,
+            BigDecimal prepaidDiscount,
+            BigDecimal ratePercent) {
+        if (subtotal == null || subtotal.compareTo(BigDecimal.ZERO) <= 0) {
+            return new BigDecimal("0.00");
+        }
+        BigDecimal coupon = couponDiscount == null ? BigDecimal.ZERO : couponDiscount;
+        BigDecimal prepaid = prepaidDiscount == null ? BigDecimal.ZERO : prepaidDiscount;
+        BigDecimal discountedGoodsGross = subtotal.subtract(coupon).subtract(prepaid);
+        BigDecimal effectiveLineGross = lineGross
+                .multiply(discountedGoodsGross)
+                .divide(subtotal, 2, RoundingMode.HALF_UP);
+        return inclusiveGstComponent(effectiveLineGross, ratePercent);
+    }
 }

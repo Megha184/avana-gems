@@ -3,35 +3,31 @@ package com.avnagems.api.content;
 import com.avnagems.api.common.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.util.regex.Pattern;
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
  * Per-type payload shape validation (Requirement 5.3). Invalid payloads are
  * rejected with a {@code {code, message}} 400 before anything is persisted
- * (Requirement 5.6). RICH_TEXT html is sanitized rather than rejected: script
- * elements, iframe elements, and event-handler (on*) attributes are removed.
+ * (Requirement 5.6). RICH_TEXT html is sanitized rather than rejected against a
+ * jsoup allowlist: only a safe set of formatting/link/image elements survive, so
+ * script/iframe/object/embed/style elements, event-handler (on*) attributes, and
+ * dangerous URI schemes (e.g. {@code javascript:}) are all removed.
  */
 @Component
 public class ContentPayloadValidator {
 
     static final String CODE_PAYLOAD_INVALID = "CONTENT_PAYLOAD_INVALID";
 
-    /** Paired script/iframe elements including their content. */
-    private static final Pattern PAIRED_ELEMENT = Pattern.compile(
-            "<(script|iframe)\\b[^>]*>.*?</\\1\\s*>",
-            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
-
-    /** Stray opening/closing/self-closing script or iframe tags. */
-    private static final Pattern STRAY_TAG = Pattern.compile(
-            "</?(?:script|iframe)\\b[^>]*>",
-            Pattern.CASE_INSENSITIVE);
-
-    /** Event-handler attributes: onclick="...", onload='...', onerror=bare. */
-    private static final Pattern EVENT_HANDLER_ATTR = Pattern.compile(
-            "\\s+on[a-z0-9_-]+\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]*)",
-            Pattern.CASE_INSENSITIVE);
+    /**
+     * Allowlist for RICH_TEXT: basic formatting, links, and images. Anything not
+     * on the list (elements, attributes, and non-http(s) URI schemes) is dropped,
+     * which neutralizes scripts, iframes, object/embed/style, on* handlers, and
+     * {@code javascript:}/{@code data:} URIs.
+     */
+    private static final Safelist RICH_TEXT_SAFELIST = Safelist.basicWithImages();
 
     /**
      * Validates the payload against the block type and returns the node to
@@ -96,20 +92,13 @@ public class ContentPayloadValidator {
     }
 
     /**
-     * Removes script/iframe elements and on* attributes. Re-applies the
-     * patterns until a fixpoint so removals cannot splice new tags together
-     * (e.g. {@code <scr<script>ipt>}).
+     * Sanitizes RICH_TEXT HTML against {@link #RICH_TEXT_SAFELIST}. jsoup parses
+     * the document and keeps only allowlisted elements/attributes with safe URI
+     * schemes, so scripts, iframes, object/embed/style, event-handler attributes,
+     * and {@code javascript:} URIs are all stripped — no regex bypasses.
      */
     static String sanitizeHtml(String html) {
-        String current = html;
-        String previous;
-        do {
-            previous = current;
-            current = PAIRED_ELEMENT.matcher(current).replaceAll("");
-            current = STRAY_TAG.matcher(current).replaceAll("");
-            current = EVENT_HANDLER_ATTR.matcher(current).replaceAll("");
-        } while (!current.equals(previous));
-        return current;
+        return Jsoup.clean(html, RICH_TEXT_SAFELIST);
     }
 
     private static boolean isNonEmptyText(JsonNode node) {

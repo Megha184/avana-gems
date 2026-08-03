@@ -212,6 +212,26 @@ class CheckoutIT extends AbstractIntegrationTest {
         assertThat(coupons.findById(coupon.getId()).get().getUsedCount()).isZero();
     }
 
+    // Requirement 3.10: a QUOTE with an exhausted coupon still returns the
+    // computed discount (no 422); only placement blocks with COUPON_EXHAUSTED.
+    @Test
+    void quoteWithExhaustedCouponStillReturnsDiscount() {
+        Coupon coupon = makeCoupon("ONCE", CouponType.FLAT, "100", 1);
+        coupon.setUsedCount(1); // usage_limit reached
+        coupons.save(coupon);
+        addToCart(customerToken, gemVariantId, 2); // subtotal 1000
+
+        ResponseEntity<Map> res = rest.exchange("/api/checkout/quote", HttpMethod.POST,
+                body(Map.of("paymentMode", "COD", "couponCode", "ONCE"), customerToken), Map.class);
+
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        Map breakdown = (Map) res.getBody().get("breakdown");
+        assertThat(new BigDecimal(breakdown.get("couponDiscount").toString())).isEqualByComparingTo("100.00");
+        assertThat(new BigDecimal(breakdown.get("total").toString())).isEqualByComparingTo("950.00");
+        // Still a pure read: used_count untouched.
+        assertThat(coupons.findById(coupon.getId()).get().getUsedCount()).isEqualTo(1);
+    }
+
     // Cases 2, 3, 4, 5, 6
     @Test
     void placeCodCreatesOrderDecrementsStockClearsCartAndReads() {

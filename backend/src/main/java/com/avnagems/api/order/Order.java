@@ -79,6 +79,15 @@ public class Order {
     @Column(name = "courier", insertable = false, updatable = false)
     private String courier;
 
+    // Written only via the guarded JDBC UPDATE in PaymentService when a stock
+    // decrement or coupon redemption fails at the PAID transition (Req 1.3);
+    // mapped read-only so admin reads surface the flag.
+    @Column(name = "needs_manual_review", insertable = false, updatable = false)
+    private boolean needsManualReview;
+
+    @Column(name = "needs_manual_review_reason", insertable = false, updatable = false)
+    private String needsManualReviewReason;
+
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private Instant createdAt;
 
@@ -129,6 +138,8 @@ public class Order {
     public void setShipPhone(String shipPhone) { this.shipPhone = shipPhone; }
     public String getTrackingRef() { return trackingRef; }
     public String getCourier() { return courier; }
+    public boolean isNeedsManualReview() { return needsManualReview; }
+    public String getNeedsManualReviewReason() { return needsManualReviewReason; }
     public Instant getCreatedAt() { return createdAt; }
     public List<OrderItem> getItems() { return items; }
 }

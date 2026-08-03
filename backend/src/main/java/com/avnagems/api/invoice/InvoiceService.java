@@ -1,5 +1,6 @@
 package com.avnagems.api.invoice;
 
+import com.avnagems.api.common.PricingProperties;
 import com.avnagems.api.common.PricingUtil;
 import com.avnagems.api.order.Order;
 import com.avnagems.api.order.OrderItem;
@@ -16,6 +17,7 @@ import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -25,12 +27,14 @@ import org.springframework.stereotype.Service;
  * Renders GST invoice PDFs for confirmed orders.
  *
  * <p>GST is a component broken out of the GST-inclusive order total, never an
- * addition onto it. Per line: {@code gst = gross − gross ÷ (1 + rate ÷ 100)}
- * rounded HALF_UP to 2 decimal places, where {@code gross} is the line's stored
- * GST-inclusive {@code line_total} and {@code rate} is the {@code gst_rate_percent}
- * recorded on the order line by the pricing engine at order creation
- * (Requirements 6.1, 6.2). The invoice GST total is the sum of the per-line GST
- * amounts and the invoice total is the stored order total (Requirement 6.2).</p>
+ * addition onto it. Per line the GST is computed from the line's
+ * <b>discount-scaled</b> gross — the stored {@code line_total} scaled by
+ * {@code (subtotal − couponDiscount − prepaidDiscount) / subtotal} — using the
+ * same {@link PricingUtil#discountScaledLineGst} basis the pricing engine uses
+ * for the stored {@code gst_amount}, plus the COD-fee GST component. The invoice
+ * GST total therefore equals the stored {@code order.gst_amount} and the printed
+ * totals reconcile: {@code Subtotal − Coupon − Prepaid + COD = Invoice Total}
+ * (Requirements 6.1, 6.2).</p>
  *
  * <p>Every monetary value derives exclusively from stored order data and static
  * {@link InvoiceProperties} configuration, and the invoice date derives from the
@@ -52,9 +56,11 @@ public class InvoiceService {
     private static final Font BOLD_BODY_FONT = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 10);
 
     private final InvoiceProperties invoiceProperties;
+    private final PricingProperties pricingProperties;
 
-    public InvoiceService(InvoiceProperties invoiceProperties) {
+    public InvoiceService(InvoiceProperties invoiceProperties, PricingProperties pricingProperties) {
         this.invoiceProperties = invoiceProperties;
+        this.pricingProperties = pricingProperties;
     }
 
     /**
@@ -118,7 +124,7 @@ public class InvoiceService {
 
         for (OrderItem item : order.getItems()) {
             BigDecimal gross = item.getLineTotal();
-            BigDecimal gst = lineGst(item);
+            BigDecimal gst = lineGst(order, item);
             addBodyCell(table, item.getProductName() + " — " + item.getVariantLabel(), Element.ALIGN_LEFT);
             addBodyCell(table, String.valueOf(item.getQty()), Element.ALIGN_RIGHT);
             addBodyCell(table, gross.toPlainString(), Element.ALIGN_RIGHT);
@@ -138,6 +144,14 @@ public class InvoiceService {
         totals.setSpacingBefore(12f);
 
         addTotalsRow(totals, "Subtotal (incl. GST)", order.getSubtotal(), BODY_FONT);
+        // Coupon discount as a negative line so the totals reconcile:
+        // Subtotal − Coupon − Prepaid + COD = Invoice Total.
+        if (order.getCouponDiscount() != null && order.getCouponDiscount().compareTo(BigDecimal.ZERO) > 0) {
+            String label = order.getCouponCode() != null && !order.getCouponCode().isBlank()
+                    ? "Coupon Discount (" + order.getCouponCode() + ")"
+                    : "Coupon Discount";
+            addTotalsRow(totals, label, order.getCouponDiscount().negate(), BODY_FONT);
+        }
         if (order.getPrepaidDiscount() != null && order.getPrepaidDiscount().compareTo(BigDecimal.ZERO) > 0) {
             addTotalsRow(totals, "Prepaid Discount", order.getPrepaidDiscount().negate(), BODY_FONT);
         }
@@ -158,18 +172,33 @@ public class InvoiceService {
     }
 
     /**
-     * Per-line GST component: {@code gross − gross ÷ (1 + rate ÷ 100)} HALF_UP 2dp,
-     * using the GST rate recorded on the order line at creation (Requirement 6.1).
+     * Per-line GST component on the line's discount-scaled gross, using the GST
+     * rate recorded on the order line at creation and the same basis the pricing
+     * engine used for the stored {@code gst_amount} (Requirements 6.1, 6.2).
      */
-    static BigDecimal lineGst(OrderItem item) {
-        return PricingUtil.inclusiveGstComponent(item.getLineTotal(), item.getGstRatePercent());
+    BigDecimal lineGst(Order order, OrderItem item) {
+        return PricingUtil.discountScaledLineGst(
+                item.getLineTotal(),
+                order.getSubtotal(),
+                order.getCouponDiscount(),
+                order.getPrepaidDiscount(),
+                item.getGstRatePercent());
     }
 
-    /** Invoice GST total = sum of the per-line GST amounts (Requirement 6.2). */
-    static BigDecimal invoiceGstTotal(Order order) {
-        return order.getItems().stream()
-                .map(InvoiceService::lineGst)
+    /**
+     * Invoice GST total = sum of the per-line discount-scaled GST amounts plus the
+     * COD-fee GST component, matching the stored {@code order.gst_amount}
+     * (Requirement 6.2).
+     */
+    BigDecimal invoiceGstTotal(Order order) {
+        BigDecimal gstTotal = order.getItems().stream()
+                .map(item -> lineGst(order, item))
                 .reduce(new BigDecimal("0.00"), BigDecimal::add);
+        if (order.getCodFee() != null && order.getCodFee().compareTo(BigDecimal.ZERO) > 0) {
+            gstTotal = gstTotal.add(PricingUtil.inclusiveGstComponent(
+                    order.getCodFee(), pricingProperties.getGst().getDefaultRatePercent()));
+        }
+        return gstTotal.setScale(2, RoundingMode.HALF_UP);
     }
 
     private static void addHeaderCell(PdfPTable table, String text) {

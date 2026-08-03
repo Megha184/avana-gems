@@ -131,8 +131,10 @@ public class OrderService {
         // transient empty one (no insert). Both priced lines and returned items come from it.
         Cart cart = cartService.findForPricing(userId);
         List<PricedLine> lines = toPricedLines(cart);
-        // At most one coupon per quote; evaluated without redeeming (used_count untouched).
-        CouponApplication coupon = evaluateCoupon(couponCode, lines);
+        // At most one coupon per quote; evaluated without redeeming (used_count untouched)
+        // and without the exhaustion gate — a quote still shows the discount for an
+        // exhausted coupon (Requirement 3.10); only placement blocks with COUPON_EXHAUSTED.
+        CouponApplication coupon = evaluateCoupon(couponCode, lines, false);
         PriceBreakdown breakdown = pricingService.quote(lines, mode, coupon);
         List<CartItemDto> items = CartService.toDto(cart).items();
         return new CheckoutQuoteDto(items, breakdown);
@@ -282,7 +284,7 @@ public class OrderService {
                     line.qty(),
                     line.variant().getProduct().getTaxCategory()));
         }
-        CouponApplication coupon = evaluateCoupon(couponCode, lines);
+        CouponApplication coupon = evaluateCoupon(couponCode, lines, true);
         PriceBreakdown breakdown = pricingService.quote(lines, mode, coupon);
 
         if (cod) {
@@ -386,10 +388,14 @@ public class OrderService {
     /**
      * Evaluates the optional single coupon code against the server-side subtotal of
      * {@code lines} (same per-line rounding as the pricing engine). Null/blank code →
-     * no coupon; validation and applicability errors propagate from
-     * {@code CouponService.evaluate} (never mutates {@code used_count}).
+     * no coupon; validation and applicability errors propagate from the
+     * {@code CouponService} evaluation (never mutates {@code used_count}).
+     *
+     * @param forPlacement {@code true} for the placement path (the exhaustion gate is
+     *                     enforced), {@code false} for the quote path (Requirement 3.10:
+     *                     the discount is still computed for an exhausted coupon)
      */
-    private CouponApplication evaluateCoupon(String couponCode, List<PricedLine> lines) {
+    private CouponApplication evaluateCoupon(String couponCode, List<PricedLine> lines, boolean forPlacement) {
         if (couponCode == null || couponCode.isBlank()) {
             return null;
         }
@@ -399,7 +405,10 @@ public class OrderService {
                     .multiply(BigDecimal.valueOf(line.qty()))
                     .setScale(2, RoundingMode.HALF_UP));
         }
-        return couponService.evaluate(couponCode, subtotal.setScale(2, RoundingMode.HALF_UP));
+        BigDecimal normalizedSubtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
+        return forPlacement
+                ? couponService.evaluate(couponCode, normalizedSubtotal)
+                : couponService.evaluateForQuote(couponCode, normalizedSubtotal);
     }
 
     @Transactional(readOnly = true)
@@ -489,6 +498,8 @@ public class OrderService {
                 emailFor(order.getUserId()),
                 order.getTrackingRef(),
                 order.getCourier(),
+                order.isNeedsManualReview(),
+                order.getNeedsManualReviewReason(),
                 dto.createdAt(),
                 stateMachine.nextTransitions(order.getStatus()));
     }
@@ -759,12 +770,9 @@ public class OrderService {
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, REFUND_NOT_ALLOWED,
                         "Order has no captured payment to refund"));
 
-        BigDecimal previouslyRefunded = payment.getRefundAmount() == null
-                ? BigDecimal.ZERO : payment.getRefundAmount();
-        BigDecimal refundable = payment.getAmount().subtract(previouslyRefunded);
-
-        // Full refund of the remaining refundable amount (null = full).
+        // v1 refunds the full captured amount (null = full to Razorpay).
         // Retry + REFUND_INIT_FAILED (502) on exhaustion happen inside the client.
+        BigDecimal refundable = payment.getAmount();
         RazorpayRefund refund = razorpayClient.createRefund(payment.getRazorpayPaymentId(), null);
 
         payment.setStatus(PaymentStatus.REFUND_PENDING);

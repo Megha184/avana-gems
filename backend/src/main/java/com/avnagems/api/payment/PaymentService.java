@@ -39,6 +39,7 @@ public class PaymentService {
     private static final String ORDER_NOT_FOUND = "ORDER_NOT_FOUND";
     private static final String PAYMENT_SIGNATURE_INVALID = "PAYMENT_SIGNATURE_INVALID";
     private static final String REFUND_NOT_ALLOWED = "REFUND_NOT_ALLOWED";
+    private static final String PARTIAL_REFUND_NOT_SUPPORTED = "PARTIAL_REFUND_NOT_SUPPORTED";
 
     private final RazorpayClient razorpayClient;
     private final PaymentRepository paymentRepository;
@@ -278,24 +279,31 @@ public class PaymentService {
      * Initiates an admin refund (Requirement 1.14): allowed only for an
      * order in PAID or DELIVERED status whose payment is
      * {@link PaymentStatus#CAPTURED} with a recorded Razorpay payment id.
-     * Creates the refund via {@link RazorpayClient#createRefund} (full when
-     * {@code amount} is null) and records the refund <b>intent</b> on the
-     * payment row — status {@link PaymentStatus#REFUND_PENDING}, the
-     * Razorpay refund id, and the refund amount. The caller (task 11.2's
-     * admin endpoint) responds HTTP 202; the order transitions to REFUNDED
-     * only when the {@code refund.processed} webhook or the reconciliation
-     * poll reports the refund processed ({@link #markRefunded}).
+     * v1 supports FULL refunds only — a supplied {@code amount} that does not
+     * equal the full captured amount is rejected before any Razorpay call.
+     *
+     * <p><b>Atomic status claim (first-writer-wins, Requirement 1.21)</b> — a
+     * guarded {@code UPDATE payments SET status='REFUND_PENDING' WHERE id=? AND
+     * status='CAPTURED'} runs BEFORE {@link RazorpayClient#createRefund}. Only a
+     * one-row match proceeds to the Razorpay call; two concurrent refunds
+     * serialize on the row lock and the loser matches zero rows, so
+     * {@code createRefund} fires at most once per capture. The refund
+     * <b>intent</b> is then recorded on the payment row — status
+     * {@link PaymentStatus#REFUND_PENDING}, the Razorpay refund id, and the full
+     * refund amount. The caller (admin endpoint) responds HTTP 202; the order
+     * transitions to REFUNDED only when the {@code refund.processed} webhook or
+     * the reconciliation poll reports it ({@link #markRefunded}).</p>
      *
      * @param orderId the local order id
-     * @param amount  partial refund amount in rupees, or null for a full
-     *                refund of the remaining refundable amount
+     * @param amount  the refund amount in rupees, or null for a full refund;
+     *                when non-null it must equal the full captured amount
      * @param reason  optional free-text reason, logged for the audit trail
-     * @throws ApiException {@code REFUND_NOT_ALLOWED} (409) when the order
-     *         is not PAID/DELIVERED, has no captured payment, or the
-     *         requested amount exceeds captured-minus-previously-refunded —
-     *         order and payment rows unchanged (Requirement 1.21);
-     *         {@code REFUND_INIT_FAILED} (502) propagates from the client
-     *         on exhausted retries, likewise before any row changes
+     * @throws ApiException {@code REFUND_NOT_ALLOWED} (409) when the order is not
+     *         PAID/DELIVERED, has no captured payment, or a concurrent refund
+     *         already claimed the capture; {@code PARTIAL_REFUND_NOT_SUPPORTED}
+     *         (422) when a partial amount is requested; {@code REFUND_INIT_FAILED}
+     *         (502) propagates from the client on exhausted retries — in every
+     *         case before {@code createRefund} runs
      */
     @Transactional
     public void refund(Long orderId, BigDecimal amount, String reason) {
@@ -312,33 +320,38 @@ public class PaymentService {
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, REFUND_NOT_ALLOWED,
                         "Order has no captured payment to refund"));
 
-        // Refundable = captured amount minus anything already refunded.
-        BigDecimal previouslyRefunded = payment.getRefundAmount() == null
-                ? BigDecimal.ZERO : payment.getRefundAmount();
-        BigDecimal refundable = payment.getAmount().subtract(previouslyRefunded);
-        if (amount != null
-                && (amount.signum() <= 0 || amount.compareTo(refundable) > 0)) {
-            throw new ApiException(HttpStatus.CONFLICT, REFUND_NOT_ALLOWED,
-                    "Requested refund amount exceeds the refundable amount");
+        // v1: full refunds only. A supplied amount must equal the full captured amount.
+        BigDecimal refundable = payment.getAmount();
+        if (amount != null && amount.compareTo(refundable) != 0) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, PARTIAL_REFUND_NOT_SUPPORTED,
+                    "Partial refunds are not supported; the full captured amount is refunded");
         }
 
-        // Rupees → paise (scale-2 amounts make this exact); null = full refund.
-        Long amountPaise = amount == null ? null : amount.movePointRight(2).longValueExact();
+        // Atomic status claim BEFORE Razorpay: only a one-row match proceeds, so
+        // two concurrent refunds cannot both reach createRefund (first-writer-wins).
+        int claimed = jdbc.update("""
+                UPDATE payments SET status = 'REFUND_PENDING'
+                WHERE id = ? AND status = 'CAPTURED'""", payment.getId());
+        if (claimed == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, REFUND_NOT_ALLOWED,
+                    "A refund is already in progress for this payment");
+        }
 
         // Retry + REFUND_INIT_FAILED (502) on exhaustion happen inside the
-        // client; the exception propagates before any row changes.
+        // client; the exception propagates (and rolls back the claim) before any
+        // further row changes. null = full refund of the captured amount.
         RazorpayRefund refund =
-                razorpayClient.createRefund(payment.getRazorpayPaymentId(), amountPaise);
+                razorpayClient.createRefund(payment.getRazorpayPaymentId(), null);
 
         // Record the refund INTENT: pending until the webhook/poll confirms.
         payment.setStatus(PaymentStatus.REFUND_PENDING);
         payment.setRazorpayRefundId(refund.id());
-        payment.setRefundAmount(amount != null ? amount : refundable);
+        payment.setRefundAmount(refundable);
         payment.setUpdatedAt(Instant.now());
         paymentRepository.save(payment);
 
-        log.info("refund {} initiated for order {} (amount {}, reason: {})",
-                refund.id(), orderId, amount == null ? "full" : amount, reason);
+        log.info("full refund {} initiated for order {} (amount {}, reason: {})",
+                refund.id(), orderId, refundable, reason);
     }
 
     /**
@@ -424,9 +437,11 @@ public class PaymentService {
                     WHERE id = ? AND stock_qty >= ?""",
                     line.qty(), line.variantId(), line.qty());
             if (rows == 0) {
-                log.error("ALERT: order {} NEEDS MANUAL REVIEW — stock decrement for variant {} "
-                        + "(qty {}) would go negative and was skipped; reconcile inventory "
-                        + "and fulfilment manually", orderId, line.variantId(), line.qty());
+                String reason = "Stock decrement for variant " + line.variantId() + " (qty "
+                        + line.qty() + ") would go negative and was skipped; reconcile "
+                        + "inventory and fulfilment manually";
+                log.error("ALERT: order {} NEEDS MANUAL REVIEW — {}", orderId, reason);
+                flagManualReview(orderId, reason);
             }
         }
     }
@@ -449,12 +464,30 @@ public class PaymentService {
         Long couponId = couponIds.get(0);
         couponRepository.findById(couponId).ifPresentOrElse(coupon -> {
             if (!couponService.redeemQuietly(coupon)) {
-                log.error("ALERT: order {} NEEDS MANUAL REVIEW — coupon {} could not be "
-                        + "redeemed at the PAID transition (exhausted or deactivated); the "
-                        + "customer already paid the discounted total", orderId, couponId);
+                String reason = "Coupon " + couponId + " could not be redeemed at the PAID "
+                        + "transition (exhausted or deactivated); the customer already paid "
+                        + "the discounted total";
+                log.error("ALERT: order {} NEEDS MANUAL REVIEW — {}", orderId, reason);
+                flagManualReview(orderId, reason);
             }
-        }, () -> log.error("ALERT: order {} NEEDS MANUAL REVIEW — references coupon {} "
-                + "which no longer exists", orderId, couponId));
+        }, () -> {
+            String reason = "References coupon " + couponId + " which no longer exists";
+            log.error("ALERT: order {} NEEDS MANUAL REVIEW — {}", orderId, reason);
+            flagManualReview(orderId, reason);
+        });
+    }
+
+    /**
+     * Persists the needs-manual-review indicator on the order via a guarded
+     * UPDATE (Requirement 1.3): the first reason to arrive wins
+     * ({@code WHERE needs_manual_review = FALSE}), so a later flag never
+     * overwrites the earliest recorded cause and the existing confirmation flow
+     * (already-set status, stock, and payment rows) is left untouched.
+     */
+    private void flagManualReview(Long orderId, String reason) {
+        jdbc.update("""
+                UPDATE orders SET needs_manual_review = TRUE, needs_manual_review_reason = ?
+                WHERE id = ? AND needs_manual_review = FALSE""", reason, orderId);
     }
 
     /**

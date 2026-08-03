@@ -111,14 +111,11 @@ public class OrderPricingService {
         if (subtotal.compareTo(BigDecimal.ZERO) <= 0) {
             return ZERO_2DP;
         }
-        BigDecimal discountedGoodsGross = subtotal.subtract(couponDiscount).subtract(prepaidDiscount);
         BigDecimal gstAmount = ZERO_2DP;
         for (PricedLine line : lines) {
-            BigDecimal effectiveLineGross = lineTotal(line)
-                    .multiply(discountedGoodsGross)
-                    .divide(subtotal, 2, RoundingMode.HALF_UP);
             BigDecimal rate = pricingProperties.getGst().rateFor(line.taxCategory());
-            gstAmount = gstAmount.add(PricingUtil.inclusiveGstComponent(effectiveLineGross, rate));
+            gstAmount = gstAmount.add(PricingUtil.discountScaledLineGst(
+                    lineTotal(line), subtotal, couponDiscount, prepaidDiscount, rate));
         }
         return gstAmount;
     }

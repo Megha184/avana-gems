@@ -235,6 +235,10 @@ class AdminOrderIT extends AbstractIntegrationTest {
         Map shipTo = (Map) res.getBody().get("shipTo");
         assertThat(shipTo.get("city")).isEqualTo("Jaipur");
         assertThat((List) res.getBody().get("items")).hasSize(1);
+        // Req 1.3: the manual-review flag is present and defaults to false.
+        assertThat(res.getBody()).containsKey("needsManualReview");
+        assertThat(res.getBody().get("needsManualReview")).isEqualTo(false);
+        assertThat(res.getBody().get("needsManualReviewReason")).isNull();
     }
 
     @Test
