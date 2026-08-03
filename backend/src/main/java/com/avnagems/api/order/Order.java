@@ -71,6 +71,14 @@ public class Order {
     @Column(name = "ship_phone", nullable = false)
     private String shipPhone;
 
+    // Written only via the guarded JDBC UPDATE in OrderService.transition
+    // (FULFILLED -> SHIPPED); mapped here read-only so admin reads can use it.
+    @Column(name = "tracking_ref", insertable = false, updatable = false)
+    private String trackingRef;
+
+    @Column(name = "courier", insertable = false, updatable = false)
+    private String courier;
+
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private Instant createdAt;
 
@@ -119,6 +127,8 @@ public class Order {
     public void setShipPincode(String shipPincode) { this.shipPincode = shipPincode; }
     public String getShipPhone() { return shipPhone; }
     public void setShipPhone(String shipPhone) { this.shipPhone = shipPhone; }
+    public String getTrackingRef() { return trackingRef; }
+    public String getCourier() { return courier; }
     public Instant getCreatedAt() { return createdAt; }
     public List<OrderItem> getItems() { return items; }
 }

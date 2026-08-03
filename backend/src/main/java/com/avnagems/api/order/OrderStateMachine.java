@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -46,5 +47,15 @@ public class OrderStateMachine {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, INVALID_STATUS_TRANSITION,
                     "Cannot transition order from " + from + " to " + to);
         }
+    }
+
+    /**
+     * Legal target statuses reachable directly from {@code from}, in the
+     * stable order declared in {@link #ALLOWED}. Empty for a terminal or
+     * unknown status.
+     */
+    public List<OrderStatus> nextTransitions(OrderStatus from) {
+        Set<OrderStatus> targets = ALLOWED.get(from);
+        return targets == null ? List.of() : List.copyOf(targets);
     }
 }

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.avnagems.api.account.AddressService;
+import com.avnagems.api.auth.UserRepository;
 import com.avnagems.api.cart.CartService;
 import com.avnagems.api.cart.VariantRepository;
 import com.avnagems.api.catalog.Product;
@@ -72,7 +73,8 @@ class OrderServiceTransitionTest {
                 mock(PaymentRepository.class),
                 mock(RazorpayClient.class),
                 jdbc,
-                mock(PlatformTransactionManager.class));
+                mock(PlatformTransactionManager.class),
+                mock(UserRepository.class));
     }
 
     private Order orderIn(OrderStatus status, PaymentMode mode) {

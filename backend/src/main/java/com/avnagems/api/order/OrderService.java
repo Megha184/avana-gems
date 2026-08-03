@@ -15,6 +15,10 @@ import com.avnagems.api.common.PricingProperties;
 import com.avnagems.api.coupon.CouponApplication;
 import com.avnagems.api.coupon.CouponService;
 import com.avnagems.api.order.OrderPricingService.PricedLine;
+import com.avnagems.api.auth.User;
+import com.avnagems.api.auth.UserRepository;
+import com.avnagems.api.order.dto.AdminOrderDetailDto;
+import com.avnagems.api.order.dto.AdminOrderSummaryDto;
 import com.avnagems.api.order.dto.BuyNowRequest;
 import com.avnagems.api.order.dto.CheckoutQuoteDto;
 import com.avnagems.api.order.dto.OrderCreateResult;
@@ -39,6 +43,10 @@ import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -62,6 +70,8 @@ public class OrderService {
     private static final String REFUND_NOT_ALLOWED = "REFUND_NOT_ALLOWED";
 
     private static final int TRACKING_MAX_LENGTH = 120;
+    private static final int DEFAULT_ADMIN_PAGE_SIZE = 20;
+    private static final int MAX_ADMIN_PAGE_SIZE = 100;
 
     private final CartService cartService;
     private final AddressService addressService;
@@ -78,6 +88,7 @@ public class OrderService {
     private final RazorpayClient razorpayClient;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactionTemplate;
+    private final UserRepository userRepository;
 
     public OrderService(
             CartService cartService,
@@ -94,7 +105,8 @@ public class OrderService {
             PaymentRepository paymentRepository,
             RazorpayClient razorpayClient,
             JdbcTemplate jdbc,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            UserRepository userRepository) {
         this.cartService = cartService;
         this.addressService = addressService;
         this.pricingService = pricingService;
@@ -110,6 +122,7 @@ public class OrderService {
         this.razorpayClient = razorpayClient;
         this.jdbc = jdbc;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -402,6 +415,82 @@ public class OrderService {
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND, ORDER_NOT_FOUND, "Order not found"));
         return toDto(order);
+    }
+
+    /**
+     * Admin order list, optionally filtered by status and/or payment mode
+     * (either filter may be omitted). Page size defaults to 20 and is capped
+     * at 100, newest first.
+     */
+    @Transactional(readOnly = true)
+    public Page<AdminOrderSummaryDto> adminList(OrderStatus status, PaymentMode mode, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), clampAdminPageSize(size),
+                Sort.by(Sort.Direction.DESC, "id"));
+        return orderRepository.findForAdmin(status, mode, pageable).map(this::toAdminSummary);
+    }
+
+    /** Admin order detail, including tracking info and the legal next transitions. */
+    @Transactional(readOnly = true)
+    public AdminOrderDetailDto adminGet(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, ORDER_NOT_FOUND, "Order not found"));
+        return toAdminDetail(order);
+    }
+
+    /**
+     * Admin-initiated refund. Delegates entirely to
+     * {@link PaymentService#refund} for eligibility checks and the Razorpay
+     * refund call; this method only re-throws the same {@code ORDER_NOT_FOUND}
+     * 404 the other admin endpoints use when the order id is unknown.
+     */
+    @Transactional
+    public void adminRefund(Long orderId, BigDecimal amount, String reason) {
+        if (!orderRepository.existsById(orderId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, ORDER_NOT_FOUND, "Order not found");
+        }
+        paymentService.refund(orderId, amount, reason);
+    }
+
+    private static int clampAdminPageSize(int size) {
+        if (size <= 0) return DEFAULT_ADMIN_PAGE_SIZE;
+        return Math.min(size, MAX_ADMIN_PAGE_SIZE);
+    }
+
+    private String emailFor(Long userId) {
+        return userRepository.findById(userId).map(User::getEmail).orElse(null);
+    }
+
+    private AdminOrderSummaryDto toAdminSummary(Order order) {
+        return new AdminOrderSummaryDto(
+                order.getId(),
+                order.getStatus().name(),
+                order.getPaymentMode().name(),
+                order.getTotal(),
+                order.getItems().size(),
+                emailFor(order.getUserId()),
+                order.getCreatedAt());
+    }
+
+    private AdminOrderDetailDto toAdminDetail(Order order) {
+        OrderDto dto = toDto(order);
+        return new AdminOrderDetailDto(
+                dto.id(),
+                dto.status(),
+                dto.paymentMode(),
+                dto.subtotal(),
+                dto.couponDiscount(),
+                dto.gstAmount(),
+                dto.codFee(),
+                dto.prepaidDiscount(),
+                dto.total(),
+                dto.shipTo(),
+                dto.items(),
+                emailFor(order.getUserId()),
+                order.getTrackingRef(),
+                order.getCourier(),
+                dto.createdAt(),
+                stateMachine.nextTransitions(order.getStatus()));
     }
 
     // ------------------------------------------------------------------
