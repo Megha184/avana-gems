@@ -1,11 +1,26 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getProduct, type ProductDetail, type VariantDto } from '../api/catalog'
+import {
+  createReview,
+  listProductReviews,
+  listReviewable,
+  type ReviewableItemDto,
+  type ReviewDto,
+} from '../api/reviews'
+import { ApiClientError } from '../api/client'
 import { ProductCard } from '../components/ProductCard'
 import { Rating } from '../components/Rating'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { formatInr, hasDiscount } from '../lib/format'
+
+const MIN_RATING = 1
+const MAX_RATING = 5
+
+function formatReviewDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
 
 const ENERGY_BENEFITS = [
   { icon: 'compost', label: 'Emotional Protection & Tranquility' },
@@ -29,12 +44,21 @@ export function ProductPage() {
   const [selectedSku, setSelectedSku] = useState<string | null>(null)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [notFound, setNotFound] = useState(false)
+  const [reviews, setReviews] = useState<ReviewDto[] | null>(null)
+  const [reviewableItem, setReviewableItem] = useState<ReviewableItemDto | null>(null)
+  const [reviewRating, setReviewRating] = useState(MAX_RATING)
+  const [reviewTitle, setReviewTitle] = useState('')
+  const [reviewBody, setReviewBody] = useState('')
+  const [reviewError, setReviewError] = useState<string | null>(null)
+  const [submittingReview, setSubmittingReview] = useState(false)
 
   useEffect(() => {
     if (!slug) return
     let cancelled = false
     setProduct(null)
     setNotFound(false)
+    setReviews(null)
+    setReviewableItem(null)
     getProduct(slug)
       .then((p) => {
         if (cancelled) return
@@ -50,6 +74,38 @@ export function ProductPage() {
       cancelled = true
     }
   }, [slug])
+
+  const refreshReviews = (targetSlug: string) => {
+    // Reviews are a nice-to-have on this page — never block rendering the
+    // product itself if this fetch fails (spec: degrade gracefully).
+    listProductReviews(targetSlug)
+      .then(setReviews)
+      .catch(() => {})
+  }
+
+  useEffect(() => {
+    if (!slug) return
+    refreshReviews(slug)
+  }, [slug])
+
+  useEffect(() => {
+    if (!user || !product) {
+      setReviewableItem(null)
+      return
+    }
+    let cancelled = false
+    listReviewable()
+      .then((items) => {
+        if (cancelled) return
+        setReviewableItem(items.find((item) => item.productId === product.id) ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setReviewableItem(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user, product?.id])
 
   if (notFound) return <p className="error">Product not found.</p>
   if (!product) return <p>Loading…</p>
@@ -78,6 +134,32 @@ export function ProductPage() {
     }
     await add(variant.id, 1)
     navigate('/checkout')
+  }
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!reviewableItem) return
+    setSubmittingReview(true)
+    setReviewError(null)
+    try {
+      await createReview({
+        productId: reviewableItem.productId,
+        orderId: reviewableItem.orderId,
+        rating: reviewRating,
+        title: reviewTitle.trim() || undefined,
+        body: reviewBody.trim() || undefined,
+      })
+      setReviewableItem(null)
+      setReviewRating(MAX_RATING)
+      setReviewTitle('')
+      setReviewBody('')
+      refreshReviews(reviewableItem.productSlug)
+    } catch (e) {
+      if (e instanceof ApiClientError) setReviewError(e.message)
+      else setReviewError('Could not submit your review. Please try again.')
+    } finally {
+      setSubmittingReview(false)
+    }
   }
 
   return (
@@ -312,13 +394,13 @@ export function ProductPage() {
         </section>
       )}
 
-      {/* Soulstar Echoes: honest reviews placeholder — real aggregate only, no fabricated reviews (spec §12) */}
+      {/* Soulstar Echoes: real reviews only — never fabricated (spec §12) */}
       <section className="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop py-section-gap">
         <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
           <div>
             <h2 className="font-display-lg text-display-lg">Soulstar Echoes</h2>
             <p className="text-body-lg text-secondary mt-2">
-              Reflections from the Avna community — coming soon.
+              Reflections from the Avna community.
             </p>
           </div>
           {product.reviewCount > 0 && (
@@ -328,19 +410,90 @@ export function ProductPage() {
             </div>
           )}
         </div>
-        <div className="bg-surface-container-low p-12 text-center">
-          <span className="material-symbols-outlined text-primary text-[40px] mb-4">reviews</span>
-          {product.reviewCount > 0 ? (
+
+        {reviewableItem && (
+          <form
+            onSubmit={handleSubmitReview}
+            className="bg-surface-container-low p-8 mb-12 space-y-4"
+            aria-label="Write a review"
+          >
+            <h3 className="font-headline-md text-headline-md text-primary">Share your echo</h3>
+            <label className="block">
+              <span className="font-label-caps text-label-caps text-primary tracking-widest">Rating</span>{' '}
+              <select
+                value={reviewRating}
+                onChange={(e) => setReviewRating(Number(e.target.value))}
+                className="mt-2 w-full border border-outline-variant bg-transparent text-body-md py-2 px-3"
+              >
+                {Array.from({ length: MAX_RATING - MIN_RATING + 1 }, (_, i) => MIN_RATING + i).map((n) => (
+                  <option key={n} value={n}>
+                    {n} star{n === 1 ? '' : 's'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="font-label-caps text-label-caps text-primary tracking-widest">
+                Title (optional)
+              </span>{' '}
+              <input
+                type="text"
+                value={reviewTitle}
+                onChange={(e) => setReviewTitle(e.target.value)}
+                maxLength={160}
+                className="mt-2 w-full border border-outline-variant bg-transparent text-body-md py-2 px-3"
+              />
+            </label>
+            <label className="block">
+              <span className="font-label-caps text-label-caps text-primary tracking-widest">
+                Your reflection (optional)
+              </span>{' '}
+              <textarea
+                value={reviewBody}
+                onChange={(e) => setReviewBody(e.target.value)}
+                maxLength={2000}
+                rows={4}
+                className="mt-2 w-full border border-outline-variant bg-transparent text-body-md py-2 px-3"
+              />
+            </label>
+            {reviewError && (
+              <p className="error" role="alert">
+                {reviewError}
+              </p>
+            )}
+            <button
+              type="submit"
+              className="bg-primary text-on-primary py-3 px-8 font-label-caps tracking-widest hover:bg-primary/90 transition-all duration-300 disabled:opacity-50"
+              disabled={submittingReview}
+            >
+              {submittingReview ? 'Submitting…' : 'Submit Review'}
+            </button>
+          </form>
+        )}
+
+        {reviews && reviews.length > 0 ? (
+          <ul className="space-y-8">
+            {reviews.map((review) => (
+              <li key={review.id} className="bg-surface-container-low p-8">
+                <div className="flex items-center justify-between mb-3">
+                  <Rating value={review.rating} count={1} />
+                  <span className="text-body-md text-outline">{formatReviewDate(review.createdAt)}</span>
+                </div>
+                {review.title && (
+                  <h4 className="font-headline-md text-headline-md mb-2">{review.title}</h4>
+                )}
+                {review.body && <p className="text-body-lg text-on-surface-variant">{review.body}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : reviews && reviews.length === 0 ? (
+          <div className="bg-surface-container-low p-12 text-center">
+            <span className="material-symbols-outlined text-primary text-[40px] mb-4">reviews</span>
             <p className="text-body-lg text-on-surface-variant">
-              This piece holds an average rating of {product.avgRating} from {product.reviewCount}{' '}
-              {product.reviewCount === 1 ? 'reflection' : 'reflections'}. Written reviews are coming soon.
+              No echoes yet — be the first to share yours.
             </p>
-          ) : (
-            <p className="text-body-lg text-on-surface-variant">
-              No reflections yet — be the first to share your experience once you receive your piece.
-            </p>
-          )}
-        </div>
+          </div>
+        ) : null}
       </section>
     </article>
   )

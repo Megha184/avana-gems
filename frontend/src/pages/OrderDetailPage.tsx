@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { ApiClientError } from '../api/client'
-import { getOrder, type Order } from '../api/orders'
+import { downloadInvoice, getOrder, type Order } from '../api/orders'
 import { formatInr } from '../lib/format'
+
+// Mirrors InvoiceController's CONFIRMED_STATUSES — the set of order statuses
+// the backend will actually render an invoice for.
+const INVOICEABLE_STATUSES = new Set([
+  'PAID',
+  'COD_CONFIRMED',
+  'FULFILLED',
+  'SHIPPED',
+  'DELIVERED',
+  'COD_SETTLED',
+  'REFUNDED',
+])
 
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -10,6 +22,8 @@ export function OrderDetailPage() {
   const justPlaced = searchParams.get('placed') === '1'
   const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [invoiceError, setInvoiceError] = useState<string | null>(null)
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false)
 
   useEffect(() => {
     setOrder(null)
@@ -48,6 +62,25 @@ export function OrderDetailPage() {
 
   const { shipTo } = order
 
+  const handleDownloadInvoice = async () => {
+    setInvoiceError(null)
+    setDownloadingInvoice(true)
+    try {
+      const blob = await downloadInvoice(order.id)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `avna-invoice-${order.id}.pdf`
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      if (e instanceof ApiClientError) setInvoiceError(e.message)
+      else setInvoiceError('Could not download the invoice. Please try again.')
+    } finally {
+      setDownloadingInvoice(false)
+    }
+  }
+
   return (
     <section className="order-detail-page">
       {justPlaced && (
@@ -55,6 +88,25 @@ export function OrderDetailPage() {
       )}
       <h1>Order #{order.id}</h1>
       <p className="order-status">Status: {order.status}</p>
+
+      {INVOICEABLE_STATUSES.has(order.status) && (
+        <div className="invoice-download">
+          <button
+            type="button"
+            className="download-invoice flex items-center gap-2 border border-primary-container text-primary py-2 px-4 font-label-caps tracking-widest hover:bg-primary-container/10 transition-all duration-300 disabled:opacity-50"
+            onClick={handleDownloadInvoice}
+            disabled={downloadingInvoice}
+          >
+            <span className="material-symbols-outlined text-[18px]">download</span>
+            {downloadingInvoice ? 'Downloading…' : 'Download Invoice'}
+          </button>
+          {invoiceError && (
+            <p className="error invoice-error" role="alert">
+              {invoiceError}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="checkout-section">
         <h2>Ship to</h2>

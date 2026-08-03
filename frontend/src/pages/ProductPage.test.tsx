@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProductPage } from './ProductPage'
 import * as catalog from '../api/catalog'
 import type { ProductDetail } from '../api/catalog'
+import * as reviewsApi from '../api/reviews'
+import type { ReviewDto, ReviewableItemDto } from '../api/reviews'
 import * as cartContext from '../cart/CartContext'
 import * as authContext from '../auth/AuthContext'
 
@@ -26,6 +28,8 @@ beforeEach(() => {
     user: { id: 1, name: 'Jane', email: 'jane@example.com', role: 'CUSTOMER' },
     loading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(),
   })
+  vi.spyOn(reviewsApi, 'listProductReviews').mockResolvedValue([])
+  vi.spyOn(reviewsApi, 'listReviewable').mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -130,5 +134,113 @@ describe('ProductPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /add to ritual/i }))
     expect(add).not.toHaveBeenCalled()
     expect(navigateMock).toHaveBeenCalledWith('/login?redirect=/products/amethyst-cluster')
+  })
+
+  describe('Soulstar Echoes reviews', () => {
+    const review: ReviewDto = {
+      id: 100,
+      productId: 1,
+      orderId: 200,
+      rating: 5,
+      title: 'Absolutely radiant',
+      body: 'This amethyst cluster exceeded my expectations.',
+      createdAt: '2026-06-01T00:00:00Z',
+    }
+
+    const reviewableItem: ReviewableItemDto = {
+      orderId: 200,
+      productId: 1,
+      productSlug: 'amethyst-cluster',
+      productName: 'Amethyst Cluster',
+      variantLabel: 'Small',
+      sku: 'AM-S',
+      orderCreatedAt: '2026-05-20T00:00:00Z',
+    }
+
+    it('renders real reviews returned by the API', async () => {
+      vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
+      vi.spyOn(reviewsApi, 'listProductReviews').mockResolvedValue([review])
+
+      renderAt('amethyst-cluster')
+
+      await waitFor(() => expect(screen.getByText('Absolutely radiant')).toBeInTheDocument())
+      expect(
+        screen.getByText('This amethyst cluster exceeded my expectations.'),
+      ).toBeInTheDocument()
+    })
+
+    it('shows an honest empty state when there are no reviews', async () => {
+      vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
+      vi.spyOn(reviewsApi, 'listProductReviews').mockResolvedValue([])
+
+      renderAt('amethyst-cluster')
+
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
+      expect(screen.getByText(/no echoes yet/i)).toBeInTheDocument()
+      // Never fabricate reviews to fill the empty state.
+      expect(screen.queryByText('Absolutely radiant')).not.toBeInTheDocument()
+    })
+
+    it('does not show the write-review form when there is no matching reviewable item', async () => {
+      vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
+      vi.spyOn(reviewsApi, 'listReviewable').mockResolvedValue([{ ...reviewableItem, productId: 999 }])
+
+      renderAt('amethyst-cluster')
+
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
+      expect(screen.queryByRole('form', { name: /write a review/i })).not.toBeInTheDocument()
+    })
+
+    it('shows the write-review form for a matching reviewable item and submits it', async () => {
+      vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
+      vi.spyOn(reviewsApi, 'listReviewable').mockResolvedValue([reviewableItem])
+      vi.spyOn(reviewsApi, 'listProductReviews').mockResolvedValueOnce([]).mockResolvedValueOnce([review])
+      const createSpy = vi.spyOn(reviewsApi, 'createReview').mockResolvedValue(review)
+
+      renderAt('amethyst-cluster')
+
+      await waitFor(() => expect(screen.getByRole('form', { name: /write a review/i })).toBeInTheDocument())
+
+      await userEvent.selectOptions(screen.getByLabelText(/rating/i), '5')
+      await userEvent.type(screen.getByLabelText(/title/i), 'Absolutely radiant')
+      await userEvent.type(
+        screen.getByLabelText(/your reflection/i),
+        'This amethyst cluster exceeded my expectations.',
+      )
+      await userEvent.click(screen.getByRole('button', { name: /submit review/i }))
+
+      await waitFor(() =>
+        expect(createSpy).toHaveBeenCalledWith({
+          productId: 1,
+          orderId: 200,
+          rating: 5,
+          title: 'Absolutely radiant',
+          body: 'This amethyst cluster exceeded my expectations.',
+        }),
+      )
+      // The form hides and the list refreshes once the review is submitted.
+      await waitFor(() =>
+        expect(screen.queryByRole('form', { name: /write a review/i })).not.toBeInTheDocument(),
+      )
+      expect(screen.getByText('Absolutely radiant')).toBeInTheDocument()
+    })
+
+    it('surfaces an API validation error without crashing', async () => {
+      vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
+      vi.spyOn(reviewsApi, 'listReviewable').mockResolvedValue([reviewableItem])
+      const { ApiClientError } = await import('../api/client')
+      vi.spyOn(reviewsApi, 'createReview').mockRejectedValue(
+        new ApiClientError('VALIDATION_ERROR', 'Title must be 160 characters or fewer.', 400),
+      )
+
+      renderAt('amethyst-cluster')
+      await waitFor(() => expect(screen.getByRole('form', { name: /write a review/i })).toBeInTheDocument())
+
+      await userEvent.click(screen.getByRole('button', { name: /submit review/i }))
+
+      await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+      expect(screen.getByRole('alert')).toHaveTextContent(/title must be 160 characters or fewer/i)
+      expect(screen.getByRole('form', { name: /write a review/i })).toBeInTheDocument()
+    })
   })
 })

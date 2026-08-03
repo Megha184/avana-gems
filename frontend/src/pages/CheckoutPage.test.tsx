@@ -45,6 +45,7 @@ const quote: CheckoutQuote = {
     gstAmount: 30,
     codFee: 49,
     prepaidDiscount: 0,
+    couponDiscount: 0,
     total: 1079,
     codAllowed: true,
   },
@@ -169,6 +170,51 @@ describe('CheckoutPage', () => {
       expect(screen.getByText(/cash on delivery isn't available/i)).toBeInTheDocument(),
     )
     expect(screen.getByRole('button', { name: /place order/i })).toBeDisabled()
+  })
+
+  describe('coupon', () => {
+    it('applies a valid coupon, shows the discount line, and passes the code to placeOrder', async () => {
+      const discountedQuote: CheckoutQuote = {
+        items: [],
+        breakdown: { ...quote.breakdown, couponDiscount: 100, total: 979 },
+      }
+      vi.spyOn(ordersApi, 'getQuote').mockImplementation((_mode, couponCode) =>
+        Promise.resolve(couponCode ? discountedQuote : quote),
+      )
+      renderPage()
+      await waitFor(() => expect(screen.getByText('₹1,079')).toBeInTheDocument())
+
+      await userEvent.type(screen.getByLabelText(/coupon code/i), 'SOULSTAR10')
+      await userEvent.click(screen.getByRole('button', { name: /^apply$/i }))
+
+      await waitFor(() => expect(screen.getByText(/coupon \(soulstar10\)/i)).toBeInTheDocument())
+      expect(screen.getByText('-₹100')).toBeInTheDocument()
+      expect(screen.getByText('₹979')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('radio', { name: /^Jane Doe/ }))
+      await userEvent.click(screen.getByRole('button', { name: /place order/i }))
+
+      await waitFor(() => expect(ordersApi.placeOrder).toHaveBeenCalledWith(5, 'COD', 'SOULSTAR10'))
+    })
+
+    it('shows an error for an invalid coupon and keeps the prior valid quote', async () => {
+      vi.spyOn(ordersApi, 'getQuote').mockImplementation((_mode, couponCode) => {
+        if (couponCode) {
+          return Promise.reject(new ApiClientError('COUPON_INVALID', 'This coupon has expired.', 400))
+        }
+        return Promise.resolve(quote)
+      })
+      renderPage()
+      await waitFor(() => expect(screen.getByText('₹1,079')).toBeInTheDocument())
+
+      await userEvent.type(screen.getByLabelText(/coupon code/i), 'EXPIRED')
+      await userEvent.click(screen.getByRole('button', { name: /^apply$/i }))
+
+      await waitFor(() => expect(screen.getByText(/this coupon has expired/i)).toBeInTheDocument())
+      // The prior valid quote stays visible — no crash, no discount line.
+      expect(screen.getByText('₹1,079')).toBeInTheDocument()
+      expect(screen.queryByText(/coupon \(expired\)/i)).not.toBeInTheDocument()
+    })
   })
 
   describe('ONLINE payment flow', () => {

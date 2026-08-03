@@ -25,6 +25,10 @@ export function CheckoutPage() {
   const [showAddressForm, setShowAddressForm] = useState(false)
   const [quote, setQuote] = useState<CheckoutQuote | null>(null)
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('COD')
+  const [couponInput, setCouponInput] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null)
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const [applyingCoupon, setApplyingCoupon] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingOrderId, setPendingOrderId] = useState<number | null>(null)
   // Set when the Razorpay modal was dismissed/failed — the order already exists
@@ -42,15 +46,38 @@ export function CheckoutPage() {
   }, [])
 
   useEffect(() => {
-    getQuote(paymentMode)
+    getQuote(paymentMode, appliedCoupon ?? undefined)
       .then(setQuote)
       .catch((e) => {
         if (e instanceof ApiClientError) setError(e.message)
         else setError('Could not load price. Please try again.')
       })
-  }, [paymentMode])
+  }, [paymentMode, appliedCoupon])
 
   const isCartEmpty = !cart || cart.items.length === 0
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim()
+    if (!code) return
+    setApplyingCoupon(true)
+    setCouponError(null)
+    try {
+      const requoted = await getQuote(paymentMode, code)
+      setQuote(requoted)
+      setAppliedCoupon(code)
+    } catch (e) {
+      if (e instanceof ApiClientError) setCouponError(e.message)
+      else setCouponError('Could not apply this coupon. Please try again.')
+    } finally {
+      setApplyingCoupon(false)
+    }
+  }
+
+  const handleRemoveCoupon = async () => {
+    setCouponError(null)
+    setCouponInput('')
+    setAppliedCoupon(null)
+  }
 
   const handleAddAddress = async (input: AddressInput) => {
     const created = await createAddress(input)
@@ -108,7 +135,9 @@ export function CheckoutPage() {
     setPendingPayment(null)
     setPlacing(true)
     try {
-      const { order, payment } = await placeOrder(selectedAddressId, paymentMode)
+      const { order, payment } = appliedCoupon
+        ? await placeOrder(selectedAddressId, paymentMode, appliedCoupon)
+        : await placeOrder(selectedAddressId, paymentMode)
       if (paymentMode === 'ONLINE') {
         if (!payment) {
           setError('Something went wrong starting the payment. Please try again.')
@@ -212,6 +241,42 @@ export function CheckoutPage() {
       </div>
 
       <div className="checkout-section">
+        <h2>Coupon</h2>
+        {appliedCoupon ? (
+          <p className="coupon-applied">
+            Coupon <strong>{appliedCoupon}</strong> applied.{' '}
+            <button type="button" onClick={handleRemoveCoupon}>
+              Remove
+            </button>
+          </p>
+        ) : (
+          <div className="coupon-input-row">
+            <label>
+              Coupon code
+              <input
+                type="text"
+                value={couponInput}
+                onChange={(e) => setCouponInput(e.target.value)}
+                placeholder="Enter coupon code"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={handleApplyCoupon}
+              disabled={applyingCoupon || !couponInput.trim()}
+            >
+              {applyingCoupon ? 'Applying…' : 'Apply'}
+            </button>
+          </div>
+        )}
+        {couponError && (
+          <p className="error coupon-error" role="alert">
+            {couponError}
+          </p>
+        )}
+      </div>
+
+      <div className="checkout-section">
         <h2>Order summary</h2>
         {breakdown ? (
           <dl className="price-summary">
@@ -227,6 +292,12 @@ export function CheckoutPage() {
               <div className="price-row">
                 <dt>Prepaid discount</dt>
                 <dd>-{formatInr(breakdown.prepaidDiscount)}</dd>
+              </div>
+            )}
+            {appliedCoupon && breakdown.couponDiscount > 0 && (
+              <div className="price-row">
+                <dt>Coupon ({appliedCoupon})</dt>
+                <dd>-{formatInr(breakdown.couponDiscount)}</dd>
               </div>
             )}
             {paymentMode === 'COD' && (

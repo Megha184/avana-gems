@@ -1,5 +1,5 @@
 import type { CartItem } from './cart'
-import { api } from './client'
+import { api, tokenStore, ApiClientError } from './client'
 import type { PaymentInit } from './payments'
 
 export type PaymentMode = 'COD' | 'ONLINE'
@@ -32,6 +32,7 @@ export interface PriceBreakdown {
   gstAmount: number
   codFee: number
   prepaidDiscount: number
+  couponDiscount: number
   total: number
   codAllowed: boolean
 }
@@ -96,8 +97,11 @@ export function deleteAddress(id: number): Promise<void> {
   return api<void>(`/api/addresses/${id}`, { method: 'DELETE' })
 }
 
-export function getQuote(paymentMode: PaymentMode): Promise<CheckoutQuote> {
-  return api<CheckoutQuote>('/api/checkout/quote', { method: 'POST', body: { paymentMode } })
+export function getQuote(paymentMode: PaymentMode, couponCode?: string): Promise<CheckoutQuote> {
+  return api<CheckoutQuote>('/api/checkout/quote', {
+    method: 'POST',
+    body: couponCode ? { paymentMode, couponCode } : { paymentMode },
+  })
 }
 
 export interface OrderCreateResponse {
@@ -106,8 +110,15 @@ export interface OrderCreateResponse {
   payment?: PaymentInit
 }
 
-export function placeOrder(addressId: number, paymentMode: PaymentMode): Promise<OrderCreateResponse> {
-  return api<OrderCreateResponse>('/api/orders', { method: 'POST', body: { addressId, paymentMode } })
+export function placeOrder(
+  addressId: number,
+  paymentMode: PaymentMode,
+  couponCode?: string,
+): Promise<OrderCreateResponse> {
+  return api<OrderCreateResponse>('/api/orders', {
+    method: 'POST',
+    body: couponCode ? { addressId, paymentMode, couponCode } : { addressId, paymentMode },
+  })
 }
 
 export function listOrders(): Promise<OrderSummary[]> {
@@ -116,4 +127,23 @@ export function listOrders(): Promise<OrderSummary[]> {
 
 export function getOrder(id: number): Promise<Order> {
   return api<Order>(`/api/orders/${id}`)
+}
+
+const INVOICE_ENDPOINT = (id: number) => `/api/orders/${id}/invoice`
+
+/**
+ * Downloads the order invoice PDF. Bypasses the shared `api<T>` client (which
+ * always parses JSON) since this response is `application/pdf` — but reuses
+ * tokenStore for the same Bearer-auth header the client applies.
+ */
+export async function downloadInvoice(id: number): Promise<Blob> {
+  const tokens = tokenStore.get()
+  const headers: Record<string, string> = {}
+  if (tokens) headers['Authorization'] = `Bearer ${tokens.accessToken}`
+  const res = await fetch(INVOICE_ENDPOINT(id), { headers })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ code: 'UNKNOWN', message: res.statusText }))
+    throw new ApiClientError(body.code ?? 'UNKNOWN', body.message ?? '', res.status)
+  }
+  return res.blob()
 }
