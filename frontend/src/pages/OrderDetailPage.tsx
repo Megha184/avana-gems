@@ -16,6 +16,16 @@ const INVOICEABLE_STATUSES = new Set([
   'REFUNDED',
 ])
 
+const COD_PLACED_MESSAGE = 'Thank you — your COD order is confirmed.'
+const ONLINE_PENDING_PAYMENT_MESSAGE =
+  "Thank you — your order has been placed. We'll confirm your payment shortly."
+const ONLINE_PAID_MESSAGE = 'Thank you — your payment is confirmed and your ritual is sealed.'
+
+function getOrderPlacedMessage(order: Order): string {
+  if (order.paymentMode === 'COD') return COD_PLACED_MESSAGE
+  return order.status === 'PENDING_PAYMENT' ? ONLINE_PENDING_PAYMENT_MESSAGE : ONLINE_PAID_MESSAGE
+}
+
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [searchParams] = useSearchParams()
@@ -84,7 +94,7 @@ export function OrderDetailPage() {
   return (
     <section className="order-detail-page">
       {justPlaced && (
-        <p className="order-placed-banner">Thank you — your COD order is confirmed.</p>
+        <p className="order-placed-banner">{getOrderPlacedMessage(order)}</p>
       )}
       <h1>Order #{order.id}</h1>
       <p className="order-status">Status: {order.status}</p>

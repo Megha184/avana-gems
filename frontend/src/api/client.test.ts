@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, tokenStore } from './client'
+import { api, fetchWithAuthRetry, tokenStore } from './client'
 
 if (typeof localStorage === 'undefined') {
   const store = new Map<string, string>()
@@ -58,5 +58,35 @@ describe('api client', () => {
     expect(result.email).toBe('x')
     expect(tokenStore.get()?.accessToken).toBe('FRESH')
     expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('fetchWithAuthRetry refreshes once on 401 then retries, for callers that need a raw Response (e.g. blob downloads)', async () => {
+    tokenStore.set({ accessToken: 'STALE', refreshToken: 'RT' })
+    const fetchMock = vi.fn()
+      // original request -> 401
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      // refresh call -> new pair
+      .mockResolvedValueOnce(new Response(JSON.stringify({ accessToken: 'FRESH', refreshToken: 'RT2', user: {} }), { status: 200 }))
+      // retried request -> 200 with a non-JSON body
+      .mockResolvedValueOnce(new Response('%PDF-1.4', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const res = await fetchWithAuthRetry('/api/orders/9/invoice')
+
+    expect(res.status).toBe(200)
+    expect(tokenStore.get()?.accessToken).toBe('FRESH')
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    const retriedHeaders = fetchMock.mock.calls[2][1].headers as Record<string, string>
+    expect(retriedHeaders['Authorization']).toBe('Bearer FRESH')
+  })
+
+  it('fetchWithAuthRetry does not retry beyond once and surfaces a hard failure', async () => {
+    tokenStore.clear()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 409 })))
+
+    const res = await fetchWithAuthRetry('/api/orders/9/invoice')
+
+    expect(res.ok).toBe(false)
+    expect(res.status).toBe(409)
   })
 })

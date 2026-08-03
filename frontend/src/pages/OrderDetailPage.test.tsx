@@ -41,9 +41,9 @@ const order: Order = {
   createdAt: '2026-07-18T00:00:00Z',
 }
 
-function renderAt(id: string) {
+function renderAt(id: string, query = '') {
   render(
-    <MemoryRouter initialEntries={[`/orders/${id}`]}>
+    <MemoryRouter initialEntries={[`/orders/${id}${query}`]}>
       <Routes>
         <Route path="/orders/:id" element={<OrderDetailPage />} />
       </Routes>
@@ -63,6 +63,57 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+})
+
+describe('OrderDetailPage order-placed banner', () => {
+  it('shows the COD-confirmed message for a just-placed COD order', async () => {
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      paymentMode: 'COD',
+      status: 'COD_CONFIRMED',
+    })
+
+    renderAt('42', '?placed=1')
+    await waitFor(() => expect(screen.getByRole('heading', { name: /order #42/i })).toBeInTheDocument())
+
+    expect(screen.getByText(/your cod order is confirmed/i)).toBeInTheDocument()
+  })
+
+  it('shows a payment-pending message (not "confirmed") for a just-placed ONLINE order awaiting payment', async () => {
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      paymentMode: 'ONLINE',
+      status: 'PENDING_PAYMENT',
+    })
+
+    renderAt('42', '?placed=1')
+    await waitFor(() => expect(screen.getByRole('heading', { name: /order #42/i })).toBeInTheDocument())
+
+    expect(screen.getByText(/we'll confirm your payment shortly/i)).toBeInTheDocument()
+    expect(screen.queryByText(/confirmed/i)).not.toBeInTheDocument()
+  })
+
+  it('shows a payment-confirmed message for a just-placed ONLINE order that is already PAID', async () => {
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      paymentMode: 'ONLINE',
+      status: 'PAID',
+    })
+
+    renderAt('42', '?placed=1')
+    await waitFor(() => expect(screen.getByRole('heading', { name: /order #42/i })).toBeInTheDocument())
+
+    expect(screen.getByText(/your payment is confirmed/i)).toBeInTheDocument()
+  })
+
+  it('does not show any banner when the order was not just placed', async () => {
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue(order)
+
+    renderAt('42')
+    await waitFor(() => expect(screen.getByRole('heading', { name: /order #42/i })).toBeInTheDocument())
+
+    expect(screen.queryByText(/thank you/i)).not.toBeInTheDocument()
+  })
 })
 
 describe('OrderDetailPage invoice download', () => {

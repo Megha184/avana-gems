@@ -1,5 +1,5 @@
 import type { CartItem } from './cart'
-import { api, tokenStore, ApiClientError } from './client'
+import { api, fetchWithAuthRetry, ApiClientError } from './client'
 import type { PaymentInit } from './payments'
 
 export type PaymentMode = 'COD' | 'ONLINE'
@@ -134,13 +134,11 @@ const INVOICE_ENDPOINT = (id: number) => `/api/orders/${id}/invoice`
 /**
  * Downloads the order invoice PDF. Bypasses the shared `api<T>` client (which
  * always parses JSON) since this response is `application/pdf` — but reuses
- * tokenStore for the same Bearer-auth header the client applies.
+ * `fetchWithAuthRetry` for the same Bearer-auth header and 401-refresh-retry
+ * behavior the client applies.
  */
 export async function downloadInvoice(id: number): Promise<Blob> {
-  const tokens = tokenStore.get()
-  const headers: Record<string, string> = {}
-  if (tokens) headers['Authorization'] = `Bearer ${tokens.accessToken}`
-  const res = await fetch(INVOICE_ENDPOINT(id), { headers })
+  const res = await fetchWithAuthRetry(INVOICE_ENDPOINT(id))
   if (!res.ok) {
     const body = await res.json().catch(() => ({ code: 'UNKNOWN', message: res.statusText }))
     throw new ApiClientError(body.code ?? 'UNKNOWN', body.message ?? '', res.status)

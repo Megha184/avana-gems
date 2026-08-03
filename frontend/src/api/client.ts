@@ -34,15 +34,16 @@ interface ApiOptions {
   body?: unknown
 }
 
-async function rawRequest(path: string, options: ApiOptions): Promise<Response> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+interface FetchInit {
+  method?: string
+  headers?: Record<string, string>
+  body?: BodyInit
+}
+
+function withAuthHeader(headers?: Record<string, string>): Record<string, string> {
   const tokens = tokenStore.get()
-  if (tokens) headers['Authorization'] = `Bearer ${tokens.accessToken}`
-  return fetch(path, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  })
+  if (!tokens) return headers ?? {}
+  return { ...headers, Authorization: `Bearer ${tokens.accessToken}` }
 }
 
 async function tryRefresh(): Promise<boolean> {
@@ -62,13 +63,29 @@ async function tryRefresh(): Promise<boolean> {
   return true
 }
 
-export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
-  let res = await rawRequest(path, options)
+/**
+ * Attaches the Bearer auth header and issues the request. On a 401 (other
+ * than the refresh endpoint itself) attempts a token refresh and retries the
+ * request once. Shared by `api<T>` and any caller that needs a raw
+ * `Response` (e.g. non-JSON downloads like the invoice PDF).
+ */
+export async function fetchWithAuthRetry(path: string, init: FetchInit = {}): Promise<Response> {
+  const doFetch = () => fetch(path, { ...init, headers: withAuthHeader(init.headers) })
+  let res = await doFetch()
   if (res.status === 401 && !path.startsWith('/api/auth/refresh')) {
     if (await tryRefresh()) {
-      res = await rawRequest(path, options)
+      res = await doFetch()
     }
   }
+  return res
+}
+
+export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  const res = await fetchWithAuthRetry(path, {
+    method: options.method ?? 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  })
   if (!res.ok) {
     const body = await res.json().catch(() => ({ code: 'UNKNOWN', message: res.statusText }))
     throw new ApiClientError(body.code ?? 'UNKNOWN', body.message ?? '', res.status)

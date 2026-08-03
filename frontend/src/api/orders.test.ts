@@ -13,6 +13,7 @@ import {
 
 vi.mock('./client', () => ({
   api: vi.fn(),
+  fetchWithAuthRetry: vi.fn(),
   tokenStore: { get: vi.fn() },
   ApiClientError: class ApiClientError extends Error {
     code: string
@@ -101,29 +102,18 @@ describe('orders api', () => {
   })
 
   describe('downloadInvoice', () => {
-    const fetchMock = vi.fn()
-
-    beforeEach(() => {
-      fetchMock.mockReset()
-      vi.stubGlobal('fetch', fetchMock)
-    })
-
-    it('fetches the invoice PDF with the Bearer token and returns the blob', async () => {
-      ;(client.tokenStore.get as any).mockReturnValue({ accessToken: 'tok-123', refreshToken: 'r' })
+    it('fetches the invoice via fetchWithAuthRetry (shared 401-refresh-retry) and returns the blob', async () => {
       const blob = new Blob(['%PDF-1.4'], { type: 'application/pdf' })
-      fetchMock.mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) })
+      ;(client.fetchWithAuthRetry as any).mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) })
 
       const result = await downloadInvoice(9)
 
-      expect(fetchMock).toHaveBeenCalledWith('/api/orders/9/invoice', {
-        headers: { Authorization: 'Bearer tok-123' },
-      })
+      expect(client.fetchWithAuthRetry).toHaveBeenCalledWith('/api/orders/9/invoice')
       expect(result).toBe(blob)
     })
 
-    it('throws an ApiClientError with the backend code/message on failure', async () => {
-      ;(client.tokenStore.get as any).mockReturnValue(null)
-      fetchMock.mockResolvedValue({
+    it('throws an ApiClientError with the backend code/message on a hard failure', async () => {
+      ;(client.fetchWithAuthRetry as any).mockResolvedValue({
         ok: false,
         status: 409,
         json: () => Promise.resolve({ code: 'INVOICE_NOT_READY', message: 'Invoice is not available yet.' }),

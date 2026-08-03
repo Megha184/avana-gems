@@ -17,6 +17,7 @@ import { formatInr, hasDiscount } from '../lib/format'
 
 const MIN_RATING = 1
 const MAX_RATING = 5
+const ADD_TO_CART_ERROR_MESSAGE = 'Could not add this item to your cart. Please try again.'
 
 function formatReviewDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -51,6 +52,7 @@ export function ProductPage() {
   const [reviewBody, setReviewBody] = useState('')
   const [reviewError, setReviewError] = useState<string | null>(null)
   const [submittingReview, setSubmittingReview] = useState(false)
+  const [addToCartError, setAddToCartError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!slug) return
@@ -123,7 +125,9 @@ export function ProductPage() {
       goToLogin()
       return
     }
-    await add(variant.id, 1)
+    setAddToCartError(null)
+    const added = await add(variant.id, 1)
+    if (!added) setAddToCartError(ADD_TO_CART_ERROR_MESSAGE)
   }
 
   const handleBuyNow = async () => {
@@ -132,7 +136,12 @@ export function ProductPage() {
       goToLogin()
       return
     }
-    await add(variant.id, 1)
+    setAddToCartError(null)
+    const added = await add(variant.id, 1)
+    if (!added) {
+      setAddToCartError(ADD_TO_CART_ERROR_MESSAGE)
+      return
+    }
     navigate('/checkout')
   }
 
@@ -265,6 +274,11 @@ export function ProductPage() {
           </div>
 
           <div className="product-actions grid grid-cols-1 gap-4">
+            {addToCartError && (
+              <p className="error" role="alert">
+                {addToCartError}
+              </p>
+            )}
             <button
               type="button"
               className="add-to-cart w-full bg-primary text-on-primary py-5 font-label-caps tracking-widest hover:bg-primary/90 transition-all duration-300 shadow-lg active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"

@@ -7,7 +7,7 @@ interface CartContextValue {
   itemCount: number
   loading: boolean
   refresh: () => Promise<void>
-  add: (variantId: number, qty: number) => Promise<void>
+  add: (variantId: number, qty: number) => Promise<boolean>
   update: (variantId: number, qty: number) => Promise<void>
   remove: (variantId: number) => Promise<void>
 }
@@ -41,8 +41,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const add = useCallback(async (variantId: number, qty: number) => {
     try {
       setCart(await addToCart(variantId, qty))
+      return true
     } catch {
-      // swallow: avoid unhandled rejection; state is left unchanged
+      // state is left unchanged; caller decides how to surface the failure
+      return false
     }
   }, [])
 

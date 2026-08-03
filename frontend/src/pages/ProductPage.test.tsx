@@ -21,7 +21,7 @@ vi.mock('react-router-dom', async () => {
 
 beforeEach(() => {
   vi.spyOn(cartContext, 'useCart').mockReturnValue({
-    cart: null, itemCount: 0, loading: false, refresh: vi.fn(), add: vi.fn().mockResolvedValue(undefined),
+    cart: null, itemCount: 0, loading: false, refresh: vi.fn(), add: vi.fn().mockResolvedValue(true),
     update: vi.fn(), remove: vi.fn(),
   })
   vi.spyOn(authContext, 'useAuth').mockReturnValue({
@@ -81,7 +81,7 @@ describe('ProductPage', () => {
   })
 
   it('adds the selected variant to the cart when logged in', async () => {
-    const add = vi.fn().mockResolvedValue(undefined)
+    const add = vi.fn().mockResolvedValue(true)
     vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
     vi.spyOn(cartContext, 'useCart').mockReturnValue({
       cart: null, itemCount: 0, loading: false, refresh: vi.fn(), add,
@@ -100,7 +100,7 @@ describe('ProductPage', () => {
   })
 
   it('adds to cart then navigates to checkout on Buy Now', async () => {
-    const add = vi.fn().mockResolvedValue(undefined)
+    const add = vi.fn().mockResolvedValue(true)
     vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
     vi.spyOn(cartContext, 'useCart').mockReturnValue({
       cart: null, itemCount: 0, loading: false, refresh: vi.fn(), add,
@@ -116,6 +116,49 @@ describe('ProductPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /set your intention/i }))
     expect(add).toHaveBeenCalledWith(10, 1)
     expect(navigateMock).toHaveBeenCalledWith('/checkout')
+  })
+
+  it('shows an inline error and does not navigate when add to cart fails', async () => {
+    const add = vi.fn().mockResolvedValue(false)
+    vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
+    vi.spyOn(cartContext, 'useCart').mockReturnValue({
+      cart: null, itemCount: 0, loading: false, refresh: vi.fn(), add,
+      update: vi.fn(), remove: vi.fn(),
+    })
+    vi.spyOn(authContext, 'useAuth').mockReturnValue({
+      user: { id: 1, name: 'Jane', email: 'jane@example.com', role: 'CUSTOMER' },
+      loading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(),
+    })
+    renderAt('amethyst-cluster')
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('button', { name: /add to ritual/i }))
+
+    expect(add).toHaveBeenCalledWith(10, 1)
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not add this item to your cart/i)
+    expect(navigateMock).not.toHaveBeenCalled()
+  })
+
+  it('shows an inline error and does not navigate when buy now fails to add', async () => {
+    const add = vi.fn().mockResolvedValue(false)
+    vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
+    vi.spyOn(cartContext, 'useCart').mockReturnValue({
+      cart: null, itemCount: 0, loading: false, refresh: vi.fn(), add,
+      update: vi.fn(), remove: vi.fn(),
+    })
+    vi.spyOn(authContext, 'useAuth').mockReturnValue({
+      user: { id: 1, name: 'Jane', email: 'jane@example.com', role: 'CUSTOMER' },
+      loading: false, login: vi.fn(), register: vi.fn(), logout: vi.fn(),
+    })
+    renderAt('amethyst-cluster')
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('button', { name: /set your intention/i }))
+
+    expect(add).toHaveBeenCalledWith(10, 1)
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+    expect(navigateMock).not.toHaveBeenCalled()
   })
 
   it('redirects to login instead of adding to cart when logged out', async () => {
