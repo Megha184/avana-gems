@@ -20,6 +20,8 @@ public class SecurityConfig {
     private static final String PATH_HEALTH = "/api/health";
     private static final String PATH_PRODUCTS = "/api/products/**";
     private static final String PATH_COLLECTIONS = "/api/collections/**";
+    private static final String PATH_CONTENT = "/api/content/**";
+    private static final String PATH_PAYMENT_WEBHOOK = "/api/payments/webhook";
     private static final String PATH_ADMIN = "/api/admin/**";
 
     private static final String BODY_UNAUTHENTICATED =
@@ -40,7 +42,14 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reqs -> reqs
                         .requestMatchers(PATH_REGISTER, PATH_LOGIN, PATH_REFRESH, PATH_HEALTH).permitAll()
+                        // Public catalog reads; GET /api/products/** also covers
+                        // the public product reviews endpoint GET /api/products/{slug}/reviews.
                         .requestMatchers(HttpMethod.GET, PATH_PRODUCTS, PATH_COLLECTIONS).permitAll()
+                        // Published content blocks are publicly readable (Req 10.4).
+                        .requestMatchers(HttpMethod.GET, PATH_CONTENT).permitAll()
+                        // Razorpay webhook is unauthenticated; its security is the
+                        // HMAC-SHA256 signature verified by the Webhook_Handler (Req 10.4).
+                        .requestMatchers(HttpMethod.POST, PATH_PAYMENT_WEBHOOK).permitAll()
                         .requestMatchers(PATH_ADMIN).hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex

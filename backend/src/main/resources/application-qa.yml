@@ -1,0 +1,23 @@
+# QA profile — activate with SPRING_PROFILES_ACTIVE=qa.
+#
+# Razorpay credentials are sourced from the QA host's environment and MUST be
+# Razorpay TEST-mode keys (rzp_test_*), distinct from every other environment's
+# values — see deploy/env/qa.env.example (Requirement 10.2). The QA webhook
+# secret pairs with the QA webhook registration (task 20.3).
+#
+# No fallback values exist: if any of the three is missing or blank at startup,
+# RazorpayProperties validation aborts the application before it serves a single
+# request, with an error naming the missing property (Requirement 10.6, task 6.1).
+avna:
+  payment:
+    key-id: ${AVNA_RAZORPAY_KEY_ID:}
+    key-secret: ${AVNA_RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${AVNA_RAZORPAY_WEBHOOK_SECRET:}
+
+spring:
+  datasource:
+    # No localhost fallbacks outside dev: a missing variable fails startup with
+    # an unresolved-placeholder error naming the variable.
+    url: ${AVNA_DB_URL}
+    username: ${AVNA_DB_USER}
+    password: ${AVNA_DB_PASSWORD}

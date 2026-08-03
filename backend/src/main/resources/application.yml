@@ -14,6 +14,24 @@ avna:
     secret: ${AVNA_JWT_SECRET:}
     access-ttl-minutes: 15
     refresh-ttl-days: 7
+  payment:
+    # Razorpay credentials come from the environment; startup fails fast if any is blank.
+    # Only key-id is public (sent to clients); key-secret and webhook-secret are backend-only.
+    key-id: ${AVNA_RAZORPAY_KEY_ID:}
+    key-secret: ${AVNA_RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${AVNA_RAZORPAY_WEBHOOK_SECRET:}
+    pending-ttl-min: 30
+    expiry-scan-ms: 300000
+    reconcile-scan-ms: 120000
+    reconcile-min-age-sec: 90
+    reconcile-refund-scan-ms: 300000
+  invoice:
+    # Business identity printed on GST invoices. Placeholders — override per
+    # environment before go-live (values are static config so repeated invoice
+    # downloads always render identical documents).
+    gstin: ${AVNA_INVOICE_GSTIN:22AAAAA0000A1Z5}
+    legal-name: ${AVNA_INVOICE_LEGAL_NAME:Avna Gems}
+    address: ${AVNA_INVOICE_ADDRESS:Registered office address, India}
   pricing:
     # GST is inclusive in displayed prices. Rates per product tax_category.
     # CONFIRM EXACT RATES WITH CA before go-live; change here + restart, no code change.

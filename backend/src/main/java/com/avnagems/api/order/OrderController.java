@@ -1,6 +1,8 @@
 package com.avnagems.api.order;
 
+import com.avnagems.api.order.dto.BuyNowRequest;
 import com.avnagems.api.order.dto.CheckoutQuoteDto;
+import com.avnagems.api.order.dto.OrderCreateResult;
 import com.avnagems.api.order.dto.OrderDto;
 import com.avnagems.api.order.dto.OrderSummaryDto;
 import com.avnagems.api.order.dto.PlaceOrderRequest;
@@ -22,13 +24,19 @@ public class OrderController {
 
     @PostMapping("/api/checkout/quote")
     public CheckoutQuoteDto quote(Principal principal, @Valid @RequestBody QuoteRequest req) {
-        return service.quote(Long.valueOf(principal.getName()), req.paymentMode());
+        return service.quote(Long.valueOf(principal.getName()), req.paymentMode(), req.couponCode());
     }
 
     @PostMapping("/api/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public OrderDto place(Principal principal, @Valid @RequestBody PlaceOrderRequest req) {
-        return service.placeCod(Long.valueOf(principal.getName()), req);
+    public OrderCreateResult place(Principal principal, @Valid @RequestBody PlaceOrderRequest req) {
+        return service.placeOrder(Long.valueOf(principal.getName()), req);
+    }
+
+    @PostMapping("/api/orders/buy-now")
+    @ResponseStatus(HttpStatus.CREATED)
+    public OrderCreateResult buyNow(Principal principal, @Valid @RequestBody BuyNowRequest req) {
+        return service.placeBuyNow(Long.valueOf(principal.getName()), req);
     }
 
     @GetMapping("/api/orders")

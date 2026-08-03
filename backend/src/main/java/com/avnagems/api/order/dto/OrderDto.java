@@ -9,6 +9,8 @@ public record OrderDto(
         String status,
         String paymentMode,
         BigDecimal subtotal,
+        String couponCode,
+        BigDecimal couponDiscount,
         BigDecimal gstAmount,
         BigDecimal codFee,
         BigDecimal prepaidDiscount,

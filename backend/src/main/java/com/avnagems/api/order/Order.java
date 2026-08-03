@@ -40,6 +40,16 @@ public class Order {
     @Column(nullable = false)
     private BigDecimal total;
 
+    // V5 coupon columns: the coupon locked at placement (null when no coupon was applied).
+    @Column(name = "coupon_id")
+    private Long couponId;
+
+    @Column(name = "coupon_code", length = 40)
+    private String couponCode;
+
+    @Column(name = "coupon_discount", nullable = false)
+    private BigDecimal couponDiscount = BigDecimal.ZERO;
+
     @Column(name = "ship_name", nullable = false)
     private String shipName;
 
@@ -89,6 +99,12 @@ public class Order {
     public void setPrepaidDiscount(BigDecimal prepaidDiscount) { this.prepaidDiscount = prepaidDiscount; }
     public BigDecimal getTotal() { return total; }
     public void setTotal(BigDecimal total) { this.total = total; }
+    public Long getCouponId() { return couponId; }
+    public void setCouponId(Long couponId) { this.couponId = couponId; }
+    public String getCouponCode() { return couponCode; }
+    public void setCouponCode(String couponCode) { this.couponCode = couponCode; }
+    public BigDecimal getCouponDiscount() { return couponDiscount; }
+    public void setCouponDiscount(BigDecimal couponDiscount) { this.couponDiscount = couponDiscount; }
     public String getShipName() { return shipName; }
     public void setShipName(String shipName) { this.shipName = shipName; }
     public String getShipLine1() { return shipLine1; }

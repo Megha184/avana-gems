@@ -14,6 +14,16 @@ import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
+import { AdminRoute } from './admin/AdminRoute'
+import { AdminLayout } from './admin/AdminLayout'
+import { ProductsAdmin } from './admin/pages/ProductsAdmin'
+import { InventoryAdmin } from './admin/pages/InventoryAdmin'
+import { OrdersAdmin } from './admin/pages/OrdersAdmin'
+import { OrderDetailAdmin } from './admin/pages/OrderDetailAdmin'
+import { CouponsAdmin } from './admin/pages/CouponsAdmin'
+import { ReviewsModeration } from './admin/pages/ReviewsModeration'
+import { ContentBlocksEditor } from './admin/pages/ContentBlocksEditor'
+import { ReportsDashboard } from './admin/pages/ReportsDashboard'
 import './components/catalog.css'
 
 export default function App() {
@@ -63,6 +73,24 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/admin"
+                element={
+                  <AdminRoute>
+                    <AdminLayout />
+                  </AdminRoute>
+                }
+              >
+                <Route index element={<ReportsDashboard />} />
+                <Route path="products" element={<ProductsAdmin />} />
+                <Route path="inventory" element={<InventoryAdmin />} />
+                <Route path="orders" element={<OrdersAdmin />} />
+                <Route path="orders/:id" element={<OrderDetailAdmin />} />
+                <Route path="coupons" element={<CouponsAdmin />} />
+                <Route path="reviews" element={<ReviewsModeration />} />
+                <Route path="content" element={<ContentBlocksEditor />} />
+                <Route path="reports" element={<ReportsDashboard />} />
+              </Route>
             </Routes>
           </main>
           <Footer />

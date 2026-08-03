@@ -7,13 +7,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CheckoutPage } from './CheckoutPage'
 import * as ordersApi from '../api/orders'
 import type { Address, CheckoutQuote, Order } from '../api/orders'
+import * as paymentsApi from '../api/payments'
+import type { PaymentInit } from '../api/payments'
+import { ApiClientError } from '../api/client'
+import { CheckoutError } from '../lib/razorpay'
 import * as cartContext from '../cart/CartContext'
 
 const navigateMock = vi.hoisted(() => vi.fn())
+const openCheckoutMock = vi.hoisted(() => vi.fn())
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
   return { ...actual, useNavigate: () => navigateMock }
+})
+
+vi.mock('../lib/razorpay', async () => {
+  const actual = await vi.importActual<typeof import('../lib/razorpay')>('../lib/razorpay')
+  return { ...actual, openCheckout: openCheckoutMock }
 })
 
 const address: Address = {
@@ -62,13 +72,31 @@ const placedOrder: Order = {
   createdAt: '2026-07-18T00:00:00Z',
 }
 
+const paymentInit: PaymentInit = {
+  orderId: 77,
+  razorpayOrderId: 'order_rzp_123',
+  keyId: 'rzp_test_key',
+  amountPaise: 103000,
+  currency: 'INR',
+}
+
+const onlineOrder: Order = {
+  ...placedOrder,
+  id: 77,
+  status: 'PENDING_PAYMENT',
+  paymentMode: 'ONLINE',
+  codFee: 0,
+  total: 1030,
+}
+
 const refreshMock = vi.hoisted(() => vi.fn())
 
 beforeEach(() => {
   refreshMock.mockClear()
+  openCheckoutMock.mockReset()
   vi.spyOn(ordersApi, 'listAddresses').mockResolvedValue([address])
   vi.spyOn(ordersApi, 'getQuote').mockResolvedValue(quote)
-  vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue(placedOrder)
+  vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue({ order: placedOrder })
   vi.spyOn(cartContext, 'useCart').mockReturnValue({
     cart: { items: [{ variantId: 10, productName: 'Amethyst', productSlug: 'amethyst', variantLabel: 'Small', sku: 'AM-S', unitMrp: 1000, unitSellingPrice: 1000, qty: 1, stockQty: 5, lineTotal: 1000, inStock: true }], itemCount: 1, subtotal: 1000 },
     itemCount: 1,
@@ -101,10 +129,12 @@ describe('CheckoutPage', () => {
     expect(screen.getByText('₹1,079')).toBeInTheDocument()
   })
 
-  it('shows ONLINE as disabled', async () => {
+  it('offers ONLINE as a selectable payment mode', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByLabelText(/online/i)).toBeInTheDocument())
-    expect(screen.getByLabelText(/online/i)).toBeDisabled()
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: /online payment/i })).toBeInTheDocument(),
+    )
+    expect(screen.getByRole('radio', { name: /online payment/i })).toBeEnabled()
   })
 
   it('places a COD order and navigates to the order page', async () => {
@@ -139,5 +169,131 @@ describe('CheckoutPage', () => {
       expect(screen.getByText(/cash on delivery isn't available/i)).toBeInTheDocument(),
     )
     expect(screen.getByRole('button', { name: /place order/i })).toBeDisabled()
+  })
+
+  describe('ONLINE payment flow', () => {
+    async function selectOnlineMode() {
+      renderPage()
+      await waitFor(() => expect(screen.getByText('₹1,079')).toBeInTheDocument())
+      await userEvent.click(screen.getByRole('radio', { name: /online payment/i }))
+    }
+
+    it('places the order, opens the Razorpay modal, verifies, and navigates', async () => {
+      vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue({ order: onlineOrder, payment: paymentInit })
+      openCheckoutMock.mockResolvedValue({
+        razorpayPaymentId: 'pay_abc',
+        razorpayOrderId: 'order_rzp_123',
+        razorpaySignature: 'sig_valid',
+      })
+      const verifySpy = vi.spyOn(paymentsApi, 'verifyPayment').mockResolvedValue({ status: 'verified' })
+
+      await selectOnlineMode()
+      await userEvent.click(screen.getByRole('button', { name: /pay now/i }))
+
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/orders/77?placed=1'))
+      expect(ordersApi.placeOrder).toHaveBeenCalledWith(5, 'ONLINE')
+      expect(openCheckoutMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          keyId: 'rzp_test_key',
+          razorpayOrderId: 'order_rzp_123',
+          amountPaise: 103000,
+          currency: 'INR',
+        }),
+      )
+      expect(verifySpy).toHaveBeenCalledWith({
+        razorpayOrderId: 'order_rzp_123',
+        razorpayPaymentId: 'pay_abc',
+        razorpaySignature: 'sig_valid',
+      })
+      expect(refreshMock).toHaveBeenCalled()
+    })
+
+    it('shows an error and keeps the order re-payable when the modal is dismissed', async () => {
+      vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue({ order: onlineOrder, payment: paymentInit })
+      openCheckoutMock.mockRejectedValue(new CheckoutError('CHECKOUT_DISMISSED', 'Payment was cancelled.'))
+      const verifySpy = vi.spyOn(paymentsApi, 'verifyPayment')
+
+      await selectOnlineMode()
+      await userEvent.click(screen.getByRole('button', { name: /pay now/i }))
+
+      await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+      expect(screen.getByRole('alert')).toHaveTextContent(/payment was cancelled/i)
+      expect(screen.getByRole('link', { name: /view your order/i })).toHaveAttribute('href', '/orders/77')
+      expect(screen.getByRole('button', { name: /retry payment/i })).toBeEnabled()
+      expect(verifySpy).not.toHaveBeenCalled()
+      expect(navigateMock).not.toHaveBeenCalled()
+    })
+
+    it('retries with the same init fields after a failure, then verifies and navigates', async () => {
+      vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue({ order: onlineOrder, payment: paymentInit })
+      openCheckoutMock
+        .mockRejectedValueOnce(new CheckoutError('CHECKOUT_FAILED', 'Payment failed. Please try again.'))
+        .mockResolvedValueOnce({
+          razorpayPaymentId: 'pay_retry',
+          razorpayOrderId: 'order_rzp_123',
+          razorpaySignature: 'sig_valid',
+        })
+      const verifySpy = vi.spyOn(paymentsApi, 'verifyPayment').mockResolvedValue({ status: 'verified' })
+
+      await selectOnlineMode()
+      await userEvent.click(screen.getByRole('button', { name: /pay now/i }))
+      await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+
+      await userEvent.click(screen.getByRole('button', { name: /retry payment/i }))
+
+      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/orders/77?placed=1'))
+      // A retry re-opens checkout — it never places a second order.
+      expect(ordersApi.placeOrder).toHaveBeenCalledTimes(1)
+      expect(openCheckoutMock).toHaveBeenCalledTimes(2)
+      expect(openCheckoutMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          keyId: 'rzp_test_key',
+          razorpayOrderId: 'order_rzp_123',
+          amountPaise: 103000,
+          currency: 'INR',
+        }),
+      )
+      expect(verifySpy).toHaveBeenCalledWith({
+        razorpayOrderId: 'order_rzp_123',
+        razorpayPaymentId: 'pay_retry',
+        razorpaySignature: 'sig_valid',
+      })
+    })
+
+    it('surfaces PAYMENT_INIT_FAILED and leaves the user able to retry placing', async () => {
+      vi.spyOn(ordersApi, 'placeOrder').mockRejectedValue(
+        new ApiClientError('PAYMENT_INIT_FAILED', "Payment couldn't start. Please try again.", 502),
+      )
+
+      await selectOnlineMode()
+      await userEvent.click(screen.getByRole('button', { name: /pay now/i }))
+
+      await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+      expect(screen.getByRole('alert')).toHaveTextContent(/payment couldn't start/i)
+      expect(openCheckoutMock).not.toHaveBeenCalled()
+      expect(navigateMock).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: /pay now/i })).toBeEnabled()
+    })
+
+    it('shows a non-final error when verification fails, without navigating', async () => {
+      vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue({ order: onlineOrder, payment: paymentInit })
+      openCheckoutMock.mockResolvedValue({
+        razorpayPaymentId: 'pay_abc',
+        razorpayOrderId: 'order_rzp_123',
+        razorpaySignature: 'sig_bad',
+      })
+      vi.spyOn(paymentsApi, 'verifyPayment').mockRejectedValue(
+        new ApiClientError('PAYMENT_SIGNATURE_INVALID', 'Signature mismatch', 400),
+      )
+
+      await selectOnlineMode()
+      await userEvent.click(screen.getByRole('button', { name: /pay now/i }))
+
+      await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
+      expect(screen.getByRole('alert')).toHaveTextContent(/couldn't confirm your payment yet/i)
+      // The payment may have gone through — don't offer to pay again.
+      expect(screen.queryByRole('button', { name: /retry payment/i })).not.toBeInTheDocument()
+      expect(navigateMock).not.toHaveBeenCalled()
+    })
   })
 })

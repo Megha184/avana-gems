@@ -1,5 +1,6 @@
 import type { CartItem } from './cart'
 import { api } from './client'
+import type { PaymentInit } from './payments'
 
 export type PaymentMode = 'COD' | 'ONLINE'
 
@@ -99,8 +100,14 @@ export function getQuote(paymentMode: PaymentMode): Promise<CheckoutQuote> {
   return api<CheckoutQuote>('/api/checkout/quote', { method: 'POST', body: { paymentMode } })
 }
 
-export function placeOrder(addressId: number, paymentMode: PaymentMode): Promise<Order> {
-  return api<Order>('/api/orders', { method: 'POST', body: { addressId, paymentMode } })
+export interface OrderCreateResponse {
+  order: Order
+  /** Present only for ONLINE orders — the Razorpay init fields (public key id only). */
+  payment?: PaymentInit
+}
+
+export function placeOrder(addressId: number, paymentMode: PaymentMode): Promise<OrderCreateResponse> {
+  return api<OrderCreateResponse>('/api/orders', { method: 'POST', body: { addressId, paymentMode } })
 }
 
 export function listOrders(): Promise<OrderSummary[]> {

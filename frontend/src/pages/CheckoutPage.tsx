@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   createAddress,
   getQuote,
@@ -10,10 +10,12 @@ import {
   type CheckoutQuote,
   type PaymentMode,
 } from '../api/orders'
+import { verifyPayment, type PaymentInit } from '../api/payments'
 import { ApiClientError } from '../api/client'
 import { AddressForm } from '../components/AddressForm'
 import { useCart } from '../cart/CartContext'
 import { formatInr } from '../lib/format'
+import { CheckoutError, openCheckout, type CheckoutSuccess } from '../lib/razorpay'
 
 export function CheckoutPage() {
   const navigate = useNavigate()
@@ -22,8 +24,12 @@ export function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null)
   const [showAddressForm, setShowAddressForm] = useState(false)
   const [quote, setQuote] = useState<CheckoutQuote | null>(null)
-  const paymentMode: PaymentMode = 'COD'
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>('COD')
   const [error, setError] = useState<string | null>(null)
+  const [pendingOrderId, setPendingOrderId] = useState<number | null>(null)
+  // Set when the Razorpay modal was dismissed/failed — the order already exists
+  // as PENDING_PAYMENT, so we keep the init fields to re-open checkout on retry.
+  const [pendingPayment, setPendingPayment] = useState<PaymentInit | null>(null)
   const [placing, setPlacing] = useState(false)
 
   useEffect(() => {
@@ -54,17 +60,90 @@ export function CheckoutPage() {
     setShowAddressForm(false)
   }
 
+  /**
+   * Opens the Razorpay modal and verifies the payment. Returns true when the
+   * payment was made and provisionally verified; on failure sets the error
+   * state and returns false, keeping the order re-payable where possible.
+   */
+  const runOnlinePayment = async (payment: PaymentInit): Promise<boolean> => {
+    let success: CheckoutSuccess
+    try {
+      success = await openCheckout({
+        keyId: payment.keyId,
+        razorpayOrderId: payment.razorpayOrderId,
+        amountPaise: payment.amountPaise,
+        currency: payment.currency,
+        name: 'Avna Gems',
+      })
+    } catch (e) {
+      // The order stays PENDING_PAYMENT server-side — keep the init fields so
+      // the customer can retry the payment without placing a new order.
+      setPendingPayment(payment)
+      const reason = e instanceof CheckoutError ? e.message : 'Payment was not completed.'
+      setError(`${reason} Your order is saved and awaiting payment.`)
+      return false
+    }
+    try {
+      await verifyPayment({
+        razorpayOrderId: success.razorpayOrderId,
+        razorpayPaymentId: success.razorpayPaymentId,
+        razorpaySignature: success.razorpaySignature,
+      })
+    } catch {
+      // Verification is provisional — the webhook remains the source of truth,
+      // so don't claim the payment finally failed (and don't offer to re-pay).
+      setPendingPayment(null)
+      setError(
+        "We couldn't confirm your payment yet. If you were charged, your order will be confirmed automatically — check your orders for updates.",
+      )
+      return false
+    }
+    return true
+  }
+
   const handlePlaceOrder = async () => {
     if (!selectedAddressId || isCartEmpty) return
     setError(null)
+    setPendingOrderId(null)
+    setPendingPayment(null)
     setPlacing(true)
     try {
-      const order = await placeOrder(selectedAddressId, 'COD')
+      const { order, payment } = await placeOrder(selectedAddressId, paymentMode)
+      if (paymentMode === 'ONLINE') {
+        if (!payment) {
+          setError('Something went wrong starting the payment. Please try again.')
+          return
+        }
+        setPendingOrderId(order.id)
+        const verified = await runOnlinePayment(payment)
+        if (!verified) {
+          // The order was created and the cart cleared server-side — reflect that.
+          await refresh()
+          return
+        }
+        setPendingPayment(null)
+      }
       await refresh()
       navigate(`/orders/${order.id}?placed=1`)
     } catch (e) {
       if (e instanceof ApiClientError) setError(e.message)
       else setError('Something went wrong placing your order.')
+    } finally {
+      setPlacing(false)
+    }
+  }
+
+  /** Re-opens Razorpay checkout with the same init fields for the pending order. */
+  const handleRetryPayment = async () => {
+    if (!pendingPayment) return
+    setError(null)
+    setPlacing(true)
+    try {
+      const verified = await runOnlinePayment(pendingPayment)
+      if (!verified) return
+      setPendingPayment(null)
+      await refresh()
+      navigate(`/orders/${pendingPayment.orderId}?placed=1`)
     } finally {
       setPlacing(false)
     }
@@ -113,13 +192,22 @@ export function CheckoutPage() {
       <div className="checkout-section">
         <h2>Payment</h2>
         <label>
-          <input type="radio" name="paymentMode" checked readOnly />
+          <input
+            type="radio"
+            name="paymentMode"
+            checked={paymentMode === 'COD'}
+            onChange={() => setPaymentMode('COD')}
+          />
           Cash on Delivery (COD)
         </label>
         <label>
-          <input type="radio" name="paymentMode" disabled aria-label="Online payment" />
+          <input
+            type="radio"
+            name="paymentMode"
+            checked={paymentMode === 'ONLINE'}
+            onChange={() => setPaymentMode('ONLINE')}
+          />
           Online payment
-          <span className="coming-soon"> (Coming soon)</span>
         </label>
       </div>
 
@@ -135,10 +223,18 @@ export function CheckoutPage() {
               <dt>GST (incl.)</dt>
               <dd>{formatInr(breakdown.gstAmount)}</dd>
             </div>
-            <div className="price-row">
-              <dt>COD fee</dt>
-              <dd>{formatInr(breakdown.codFee)}</dd>
-            </div>
+            {breakdown.prepaidDiscount > 0 && (
+              <div className="price-row">
+                <dt>Prepaid discount</dt>
+                <dd>-{formatInr(breakdown.prepaidDiscount)}</dd>
+              </div>
+            )}
+            {paymentMode === 'COD' && (
+              <div className="price-row">
+                <dt>COD fee</dt>
+                <dd>{formatInr(breakdown.codFee)}</dd>
+              </div>
+            )}
             <div className="price-row price-row-total">
               <dt>Total</dt>
               <dd>{formatInr(breakdown.total)}</dd>
@@ -147,20 +243,52 @@ export function CheckoutPage() {
         ) : (
           <p>Loading price…</p>
         )}
-        {breakdown?.codAllowed === false && (
+        {paymentMode === 'COD' && breakdown?.codAllowed === false && (
           <p className="cod-not-allowed">Cash on delivery isn't available for this order value.</p>
         )}
       </div>
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+          {pendingOrderId !== null && (
+            <>
+              {' '}
+              <Link to={`/orders/${pendingOrderId}`}>View your order</Link>
+            </>
+          )}
+        </p>
+      )}
+
+      {pendingPayment !== null && (
+        <button
+          type="button"
+          className="retry-payment"
+          onClick={handleRetryPayment}
+          disabled={placing}
+        >
+          Retry payment
+        </button>
+      )}
 
       <button
         type="button"
         className="buy-now"
         onClick={handlePlaceOrder}
-        disabled={!selectedAddressId || isCartEmpty || placing || breakdown?.codAllowed === false}
+        disabled={
+          !selectedAddressId ||
+          isCartEmpty ||
+          placing ||
+          (paymentMode === 'COD' && breakdown?.codAllowed === false)
+        }
       >
-        {placing ? 'Placing order…' : 'Place order (COD)'}
+        {paymentMode === 'ONLINE'
+          ? placing
+            ? 'Processing payment…'
+            : 'Pay now'
+          : placing
+            ? 'Placing order…'
+            : 'Place order (COD)'}
       </button>
     </section>
   )

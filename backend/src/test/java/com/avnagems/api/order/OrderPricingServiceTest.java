@@ -30,7 +30,9 @@ class OrderPricingServiceTest {
         PriceBreakdown breakdown = service.quote(lines, PaymentMode.COD);
 
         assertThat(breakdown.subtotal()).isEqualByComparingTo("2210.00");
-        assertThat(breakdown.gstAmount()).isEqualByComparingTo("210.00");
+        assertThat(breakdown.couponDiscount()).isEqualByComparingTo("0.00");
+        // 30.00 (3% line) + 180.00 (18% line) + 7.63 (COD fee taxed at default 18%)
+        assertThat(breakdown.gstAmount()).isEqualByComparingTo("217.63");
         assertThat(breakdown.codFee()).isEqualByComparingTo("50.00");
         assertThat(breakdown.prepaidDiscount()).isEqualByComparingTo("0.00");
         assertThat(breakdown.total()).isEqualByComparingTo("2260.00");
@@ -47,7 +49,9 @@ class OrderPricingServiceTest {
         PriceBreakdown breakdown = service.quote(lines, PaymentMode.ONLINE);
 
         assertThat(breakdown.subtotal()).isEqualByComparingTo("2210.00");
-        assertThat(breakdown.gstAmount()).isEqualByComparingTo("210.00");
+        assertThat(breakdown.couponDiscount()).isEqualByComparingTo("0.00");
+        // Discount scales taxable gross by 0.95: 28.50 (3% on 978.50) + 171.00 (18% on 1121.00)
+        assertThat(breakdown.gstAmount()).isEqualByComparingTo("199.50");
         assertThat(breakdown.codFee()).isEqualByComparingTo("0.00");
         assertThat(breakdown.prepaidDiscount()).isEqualByComparingTo("110.50");
         assertThat(breakdown.total()).isEqualByComparingTo("2099.50");

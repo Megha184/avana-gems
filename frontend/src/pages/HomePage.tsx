@@ -7,6 +7,13 @@ import {
   type CollectionType,
   type ProductSummary,
 } from '../api/catalog'
+import {
+  getPublishedContent,
+  type FaqPayload,
+  type PublishedContent,
+  type TestimonialPayload,
+  type TrustStripPayload,
+} from '../api/content'
 import { ProductCard } from '../components/ProductCard'
 import { formatInr, hasDiscount } from '../lib/format'
 
@@ -49,9 +56,19 @@ export function HomePage() {
   const [rails, setRails] = useState<Rail[]>([])
   const [collections, setCollections] = useState<CollectionDto[]>([])
   const [bestSellers, setBestSellers] = useState<ProductSummary[]>([])
+  const [content, setContent] = useState<PublishedContent>({})
+  const [testimonialIndex, setTestimonialIndex] = useState(0)
 
   useEffect(() => {
     let cancelled = false
+
+    getPublishedContent()
+      .then((fetched) => {
+        if (!cancelled) setContent(fetched)
+      })
+      .catch(() => {
+        // Requirement 5.8: omit content sections when the fetch fails.
+      })
 
     listCollections()
       .then(async (fetched: CollectionDto[]) => {
@@ -91,6 +108,14 @@ export function HomePage() {
 
   const blessing = bestSellers[0]
 
+  // Requirement 5.5/5.8: sections render only when their type has active blocks.
+  const trustItems = (content.TRUST_STRIP ?? []).flatMap(
+    (block) => (block.payload as TrustStripPayload).items ?? [],
+  )
+  const testimonials = (content.TESTIMONIAL ?? []).map((block) => block.payload as TestimonialPayload)
+  const faqs = (content.FAQ ?? []).map((block) => block.payload as FaqPayload)
+  const testimonial = testimonials[Math.min(testimonialIndex, testimonials.length - 1)]
+
   return (
     <div className="bg-cream-bg">
       {/* Hero */}
@@ -121,6 +146,22 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Trust strip: from published content blocks */}
+      {trustItems.length > 0 && (
+        <section className="py-12 px-margin-mobile md:px-margin-desktop bg-white border-y border-outline-variant/30">
+          <div className="max-w-7xl mx-auto flex flex-wrap justify-center gap-x-16 gap-y-6">
+            {trustItems.map((item) => (
+              <div key={item.label} className="flex items-center gap-3">
+                <span className="material-symbols-outlined text-primary">{item.icon}</span>
+                <span className="font-label-caps text-label-caps text-secondary uppercase tracking-widest">
+                  {item.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* The Avna Story */}
       <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white">
@@ -282,24 +323,63 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Soulstars testimonial: static */}
-      <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white relative overflow-hidden">
-        <div className="max-w-4xl mx-auto text-center space-y-12">
-          <span className="material-symbols-outlined text-primary-container text-5xl">format_quote</span>
-          <p className="font-headline-md text-headline-md md:text-3xl italic leading-relaxed text-on-surface">
-            &ldquo;Wearing my Avna piece feels like carrying a piece of the cosmos with me.&rdquo;
-          </p>
-          <div className="space-y-2">
-            <p className="font-label-caps text-label-caps tracking-widest text-primary">ELARA VANE</p>
-            <p className="text-[10px] font-label-caps text-secondary opacity-60">SOULSTAR SINCE 2022</p>
+      {/* Soulstars testimonial: from published content blocks */}
+      {testimonial && (
+        <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white relative overflow-hidden">
+          <div className="max-w-4xl mx-auto text-center space-y-12">
+            <span className="material-symbols-outlined text-primary-container text-5xl">format_quote</span>
+            <p className="font-headline-md text-headline-md md:text-3xl italic leading-relaxed text-on-surface">
+              &ldquo;{testimonial.quote}&rdquo;
+            </p>
+            <div className="space-y-2">
+              <p className="font-label-caps text-label-caps tracking-widest text-primary uppercase">
+                {testimonial.author}
+              </p>
+              <p className="text-[10px] font-label-caps text-secondary opacity-60" aria-label={`Rated ${testimonial.rating} out of 5`}>
+                {'★'.repeat(testimonial.rating)}
+              </p>
+            </div>
+            {testimonials.length > 1 && (
+              <div className="flex justify-center gap-4 pt-8">
+                {testimonials.map((t, index) => (
+                  <button
+                    key={`${t.author}-${index}`}
+                    className={`w-3 h-3 rounded-full ${index === testimonialIndex ? 'bg-primary' : 'bg-outline-variant/30'}`}
+                    aria-label={`Testimonial ${index + 1}`}
+                    onClick={() => setTestimonialIndex(index)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-          <div className="flex justify-center gap-4 pt-8">
-            <button className="w-3 h-3 rounded-full bg-primary" aria-label="Testimonial 1" />
-            <button className="w-3 h-3 rounded-full bg-outline-variant/30" aria-label="Testimonial 2" />
-            <button className="w-3 h-3 rounded-full bg-outline-variant/30" aria-label="Testimonial 3" />
+        </section>
+      )}
+
+      {/* FAQ: from published content blocks */}
+      {faqs.length > 0 && (
+        <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-cream-bg">
+          <div className="max-w-4xl mx-auto">
+            <div className="mb-16 text-center">
+              <span className="font-label-caps text-label-caps text-primary tracking-widest">GUIDANCE</span>
+              <h2 className="font-display-lg text-display-lg text-on-surface mt-4">Frequently Asked Questions</h2>
+              <div className="w-24 h-px bg-primary mx-auto mt-6" />
+            </div>
+            <div className="divide-y divide-outline-variant/30 border-y border-outline-variant/30">
+              {faqs.map((faq) => (
+                <details key={faq.question} className="group py-6">
+                  <summary className="flex justify-between items-center cursor-pointer list-none">
+                    <h3 className="font-headline-md text-headline-md text-on-surface pr-8">{faq.question}</h3>
+                    <span className="material-symbols-outlined text-primary transition-transform group-open:rotate-180">
+                      expand_more
+                    </span>
+                  </summary>
+                  <p className="font-body-lg text-body-lg text-secondary leading-relaxed pt-4">{faq.answer}</p>
+                </details>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Join the Soul Circle newsletter: inert form */}
       <section className="py-24 px-margin-mobile md:px-margin-desktop bg-on-background text-white text-center">

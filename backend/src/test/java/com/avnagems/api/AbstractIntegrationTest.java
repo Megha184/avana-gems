@@ -23,4 +23,12 @@ public abstract class AbstractIntegrationTest {
         registry.add("avna.jwt.secret",
                 () -> "dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQ=");
     }
+
+    @DynamicPropertySource
+    static void razorpaySecrets(DynamicPropertyRegistry registry) {
+        // Dummy test-only values; RazorpayProperties fails startup when these are blank.
+        registry.add("avna.payment.key-id", () -> "rzp_test_dummykeyid");
+        registry.add("avna.payment.key-secret", () -> "test-key-secret");
+        registry.add("avna.payment.webhook-secret", () -> "test-webhook-secret");
+    }
 }
