@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Avna Gems
 
 D2C crystals e-commerce. Spring Boot backend (`backend/`), React frontend (`frontend/`).
@@ -52,3 +53,7 @@ Notes:
 ## Design
 
 See `docs/specs/2026-07-15-avna-gems-ecommerce-design.md`.
+=======
+# avana-gems
+Crystals Website
+>>>>>>> origin/master
