@@ -1,0 +1,35 @@
+# Development profile — activate with SPRING_PROFILES_ACTIVE=dev (or --spring.profiles.active=dev).
+#
+# This profile is designed to run with ZERO configuration so the storefront can be
+# seen locally without any secrets. Every value below has a safe local default and can
+# still be overridden by an environment variable if you have real credentials.
+#
+# Database: defaults (see application.yml) point at the local Postgres started by
+# `docker compose up -d` (db/user/password all "avnagems").
+spring:
+  datasource:
+    url: ${AVNA_DB_URL:jdbc:postgresql://localhost:5432/avnagems}
+    username: ${AVNA_DB_USER:avnagems}
+    password: ${AVNA_DB_PASSWORD:avnagems}
+  servlet:
+    multipart:
+      # Allow reasonably large product photos/videos through the admin upload.
+      max-file-size: 25MB
+      max-request-size: 25MB
+
+avna:
+  media:
+    # Where admin-uploaded product images/videos are stored, served at /media/**.
+    # Local folder for dev; swap for object storage (S3) in production.
+    dir: ${AVNA_MEDIA_DIR:./media}
+  jwt:
+    # Local-only development signing secret. NEVER used outside the dev profile.
+    # Override with AVNA_JWT_SECRET if you want your own.
+    secret: ${AVNA_JWT_SECRET:lg+ew3xWqTNtu4Pm44WEjoCnJPRzID28mD4SuYhODn6XAPeJHpqLwH8HjVeBCHiY}
+  payment:
+    # Placeholder Razorpay TEST values so the app boots without real keys.
+    # Cash on Delivery (COD) checkout works fully with these; only the "Online payment"
+    # (Razorpay) option needs real rzp_test_* keys. Override via the env vars to enable it.
+    key-id: ${AVNA_RAZORPAY_KEY_ID:rzp_test_dev_placeholder}
+    key-secret: ${AVNA_RAZORPAY_KEY_SECRET:dev_placeholder_secret}
+    webhook-secret: ${AVNA_RAZORPAY_WEBHOOK_SECRET:dev_placeholder_webhook_secret}

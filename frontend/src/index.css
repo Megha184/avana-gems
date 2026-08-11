@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-cream-bg text-on-surface font-body-md;
+  }
+  .material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    vertical-align: middle;
+  }
+}
+
+@layer utilities {
+  .glass-effect { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .energy-overlay { background: radial-gradient(circle at center, rgba(80,200,120,.1) 0%, transparent 70%); transition: opacity .5s ease; opacity: 0; }
+  .product-card:hover .energy-overlay { opacity: 1; }
+  .hover-gold-grow { transition: transform .3s, box-shadow .3s; }
+  .hover-gold-grow:hover { transform: scale(1.02); box-shadow: 0 10px 40px rgba(115,92,0,.08); }
+  .thumbnail-active { border: 1px solid #735c00; }
+  .reveal-on-scroll { opacity: 0; transform: translateY(20px); transition: all .8s ease-out; }
+  .reveal-on-scroll.visible { opacity: 1; transform: translateY(0); }
+  .pattern-bg { background-color: #fbfbf9; background-image: radial-gradient(#d4af37 .5px, transparent .5px); background-size: 24px 24px; opacity: .15; }
+}

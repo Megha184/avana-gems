@@ -1,0 +1,29 @@
+# Production profile — activate with SPRING_PROFILES_ACTIVE=prod.
+#
+# Razorpay credentials are sourced from the production host's environment with
+# values distinct from every other environment — see deploy/env/prod.env.example
+# (Requirement 10.2). Test-mode keys (rzp_test_*) are permitted here ONLY until
+# the first live customer payment is accepted; from that point on, LIVE keys
+# (rzp_live_*) must be used exclusively.
+#
+# No fallback values exist: if any of the three is missing or blank at startup,
+# RazorpayProperties validation aborts the application before it serves a single
+# request, with an error naming the missing property (Requirement 10.6, task 6.1).
+avna:
+  payment:
+    key-id: ${AVNA_RAZORPAY_KEY_ID:}
+    key-secret: ${AVNA_RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${AVNA_RAZORPAY_WEBHOOK_SECRET:}
+
+spring:
+  datasource:
+    # No localhost fallbacks in production: a missing variable fails startup
+    # with an unresolved-placeholder error naming the variable.
+    url: ${AVNA_DB_URL}
+    username: ${AVNA_DB_USER}
+    password: ${AVNA_DB_PASSWORD}
+
+server:
+  # Production sits behind the Nginx TLS reverse proxy (task 20.2); honor the
+  # X-Forwarded-* headers it sets so redirects and scheme detection use HTTPS.
+  forward-headers-strategy: framework

@@ -1,0 +1,29 @@
+# ---- Build output ----
+backend/target/
+frontend/dist/
+frontend/node_modules/
+*.class
+
+# ---- SDD / agent scratch (never commit) ----
+.superpowers/
+
+# ---- Logs ----
+*.log
+logs/
+
+# ---- Environment / secrets (never commit) ----
+.env
+*.env
+.env.*
+application-local.yml
+application-local.properties
+
+# ---- IDE / editor ----
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# ---- OS ----
+.DS_Store
+Thumbs.db

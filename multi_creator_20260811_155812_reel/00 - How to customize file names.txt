@@ -1,0 +1,54 @@
+Want different file names?
+
+You can change how future downloads are named and organized.
+
+How to customize file names:
+
+1. Open the Mass Downloader for Instagram extension in Chrome.
+2. Open Settings.
+3. Go to Naming Settings and choose what you want to change:
+   - ZIP File Name
+   - Media File Name
+   - Folder Structure
+4. For ZIP File Name or Media File Name, click Edit rule, drag the name parts, and click Done.
+
+Your changes are saved automatically and will be used for future downloads.
+
+Available name parts:
+
+For ZIP File Name:
+
+* {username} - Instagram username
+* {download_time} - when you saved the files
+* {page_type} - content type, such as posts, reels, stories, or highlights
+
+For Media File Name:
+
+* {username} - Instagram username
+* {download_time} - when you saved the file
+* {page_type} - content type, such as post, reel, story, or highlight
+* {publish_time} - when the media was published
+* {shortcode} - Instagram shortcode
+* {media_id} - Instagram media ID
+* {title} - media title or caption text when available
+* {like_counts} - like count when available
+* {comment_counts} - comment count when available
+* {play_count} - play/view count when available
+* {location} - location name when available
+
+Example:
+If you want publish time to appear first, drag {publish_time} and place it before {title}.
+
+Before:
+{username}_{title}_{publish_time}_{shortcode}.png
+
+After:
+{username}_{publish_time}_{title}_{shortcode}.png
+
+Need more help?
+
+Support:
+support@igmate.net
+
+Extension page:
+https://chromewebstore.google.com/detail/mass-downloader-for-insta/ijcemfcomjlamigapfebkgdgehbmjpjj
