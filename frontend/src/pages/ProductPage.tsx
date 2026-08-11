@@ -66,7 +66,9 @@ export function ProductPage() {
         if (cancelled) return
         setProduct(p)
         setSelectedSku(p.variants[0]?.sku ?? null)
-        setSelectedImageIndex(0)
+        // If the product has a reel video, show it as the main media by default.
+        const videoIdx = p.images.findIndex((im) => /\.(mp4|webm|mov)$/i.test(im.url))
+        setSelectedImageIndex(videoIdx >= 0 ? videoIdx : 0)
       })
       .catch((e: { status?: number }) => {
         if (cancelled) return
@@ -188,23 +190,44 @@ export function ProductPage() {
       <section className="grid grid-cols-1 md:grid-cols-12 gap-gutter px-margin-mobile md:px-margin-desktop mb-section-gap">
         <div className="product-gallery md:col-span-7 grid grid-cols-1 md:grid-cols-6 gap-4">
           <div className="product-thumbs md:col-span-1 flex md:flex-col gap-4 order-2 md:order-1">
-            {product.images.map((img, index) => (
-              <button
-                key={img.url}
-                type="button"
-                className={`aspect-[4/5] bg-surface-container overflow-hidden group ${
-                  index === selectedImageIndex ? 'thumbnail-active' : ''
-                }`}
-                onClick={() => setSelectedImageIndex(index)}
-              >
-                <img className="w-full h-full object-cover" src={img.url} alt={product.name} width={64} height={64} />
-              </button>
-            ))}
+            {product.images.map((img, index) => {
+              const isVid = /\.(mp4|webm|mov)$/i.test(img.url)
+              return (
+                <button
+                  key={img.url}
+                  type="button"
+                  className={`relative aspect-[4/5] bg-surface-container overflow-hidden group ${
+                    index === selectedImageIndex ? 'thumbnail-active' : ''
+                  }`}
+                  onClick={() => setSelectedImageIndex(index)}
+                >
+                  {isVid ? (
+                    <>
+                      <video className="w-full h-full object-cover" src={img.url} muted playsInline preload="metadata" />
+                      <span className="material-symbols-outlined absolute inset-0 m-auto w-fit h-fit text-white text-2xl drop-shadow">play_circle</span>
+                    </>
+                  ) : (
+                    <img className="w-full h-full object-cover" src={img.url} alt={product.name} width={64} height={64} />
+                  )}
+                </button>
+              )
+            })}
           </div>
           <div className="product-hero md:col-span-5 aspect-[4/5] bg-surface-container-low overflow-hidden order-1 md:order-2 shadow-sm">
-            {selectedImage && (
-              <img className="w-full h-full object-cover" src={selectedImage.url} alt={product.name} />
-            )}
+            {selectedImage &&
+              (/\.(mp4|webm|mov)$/i.test(selectedImage.url) ? (
+                <video
+                  className="w-full h-full object-cover"
+                  src={selectedImage.url}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="auto"
+                />
+              ) : (
+                <img className="w-full h-full object-cover" src={selectedImage.url} alt={product.name} />
+              ))}
           </div>
         </div>
 
@@ -414,7 +437,7 @@ export function ProductPage() {
           <div>
             <h2 className="font-display-lg text-display-lg">Soulstar Echoes</h2>
             <p className="text-body-lg text-secondary mt-2">
-              Reflections from the Avna community.
+              Reflections from the Avana community.
             </p>
           </div>
           {product.reviewCount > 0 && (

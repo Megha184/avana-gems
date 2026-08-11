@@ -10,16 +10,16 @@ export function Footer() {
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-gutter px-margin-mobile md:px-margin-desktop py-section-gap">
         <div className="space-y-6">
           <div className="font-headline-lg text-headline-lg text-primary uppercase tracking-widest">
-            AVNA GEMS
+            AVANA GEMS
           </div>
           <p className="font-body-md text-body-md text-on-surface-variant max-w-xs">
             Elevating human vibration through the artistry of earth&apos;s most sacred treasures.
           </p>
           <div className="flex gap-4">
-            <a className="text-secondary hover:text-primary transition-colors" href="#" aria-label="Avna Gems on the web">
+            <a className="text-secondary hover:text-primary transition-colors" href="#" aria-label="Avana Gems on the web">
               <span className="material-symbols-outlined">public</span>
             </a>
-            <a className="text-secondary hover:text-primary transition-colors" href="#" aria-label="Avna Gems on social">
+            <a className="text-secondary hover:text-primary transition-colors" href="#" aria-label="Avana Gems on social">
               <span className="material-symbols-outlined">camera</span>
             </a>
           </div>
@@ -54,7 +54,7 @@ export function Footer() {
 
       <div className="border-t border-outline-variant/10 py-8 px-margin-mobile md:px-margin-desktop text-center">
         <p className="font-label-caps text-[10px] text-secondary opacity-50">
-          © Avna Gems. Crafted for the Divine Soul.
+          © Avana Gems. Crafted for the Divine Soul.
         </p>
       </div>
     </footer>

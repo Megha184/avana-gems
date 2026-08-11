@@ -23,6 +23,7 @@ public class SecurityConfig {
     private static final String PATH_CONTENT = "/api/content/**";
     private static final String PATH_PAYMENT_WEBHOOK = "/api/payments/webhook";
     private static final String PATH_ADMIN = "/api/admin/**";
+    private static final String PATH_MEDIA = "/media/**";
 
     private static final String BODY_UNAUTHENTICATED =
             "{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required\"}";
@@ -47,6 +48,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, PATH_PRODUCTS, PATH_COLLECTIONS).permitAll()
                         // Published content blocks are publicly readable (Req 10.4).
                         .requestMatchers(HttpMethod.GET, PATH_CONTENT).permitAll()
+                        // Admin-uploaded media is publicly readable (product images/videos).
+                        .requestMatchers(HttpMethod.GET, PATH_MEDIA).permitAll()
                         // Razorpay webhook is unauthenticated; its security is the
                         // HMAC-SHA256 signature verified by the Webhook_Handler (Req 10.4).
                         .requestMatchers(HttpMethod.POST, PATH_PAYMENT_WEBHOOK).permitAll()

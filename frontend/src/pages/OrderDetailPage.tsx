@@ -92,12 +92,16 @@ export function OrderDetailPage() {
   }
 
   return (
-    <section className="order-detail-page">
+    <section className="order-detail-page max-w-2xl mx-auto px-margin-mobile md:px-margin-desktop py-16 [&_.checkout-section]:border-b [&_.checkout-section]:border-outline-variant/40 [&_.checkout-section]:py-6 [&_h2]:font-headline-md [&_h2]:text-headline-md [&_h2]:text-on-surface [&_h2]:mb-4 [&_.price-row]:flex [&_.price-row]:justify-between [&_.price-row]:py-1 [&_.price-row-total]:border-t [&_.price-row-total]:border-outline-variant/40 [&_.price-row-total]:mt-2 [&_.price-row-total]:pt-2 [&_.price-row-total]:font-bold [&_.order-items-list]:list-none [&_.order-items-list]:p-0 [&_.order-item-row]:flex [&_.order-item-row]:justify-between [&_.order-item-row]:items-center [&_.order-item-row]:gap-4 [&_.order-item-row]:py-2">
       {justPlaced && (
-        <p className="order-placed-banner">{getOrderPlacedMessage(order)}</p>
+        <p className="order-placed-banner rounded-xl border border-emerald-accent/40 bg-emerald-accent/10 px-5 py-4 font-body-md text-on-surface mb-6">
+          {getOrderPlacedMessage(order)}
+        </p>
       )}
-      <h1>Order #{order.id}</h1>
-      <p className="order-status">Status: {order.status}</p>
+      <h1 className="font-headline-lg text-headline-lg text-on-surface">Order #{order.id}</h1>
+      <p className="order-status font-label-caps text-label-caps text-primary bg-primary-fixed/40 inline-block px-3 py-1 rounded-full mt-3 mb-2">
+        Status: {order.status}
+      </p>
 
       {INVOICEABLE_STATUSES.has(order.status) && (
         <div className="invoice-download">

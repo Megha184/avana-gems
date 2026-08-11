@@ -4,28 +4,14 @@ import {
   listCollections,
   listProducts,
   type CollectionDto,
-  type CollectionType,
   type ProductSummary,
 } from '../api/catalog'
 import {
   getPublishedContent,
-  type FaqPayload,
   type PublishedContent,
   type TestimonialPayload,
-  type TrustStripPayload,
 } from '../api/content'
-import { ProductCard } from '../components/ProductCard'
 import { formatInr, hasDiscount } from '../lib/format'
-
-const RAIL_ORDER: { type: CollectionType; heading: string }[] = [
-  { type: 'STONE', heading: 'Shop by Stone' },
-  { type: 'PURPOSE', heading: 'Shop by Purpose' },
-  { type: 'ZODIAC', heading: 'Shop by Zodiac' },
-]
-const RAIL_SIZE = 4
-
-// Bento col-span slot pattern from ref-home.html, cycled for however many collections exist.
-const BENTO_SPANS = ['md:col-span-8', 'md:col-span-4', 'md:col-span-4', 'md:col-span-8']
 
 const BLOG_POSTS = [
   {
@@ -45,15 +31,7 @@ const BLOG_POSTS = [
   },
 ]
 
-interface Rail {
-  heading: string
-  slug: string
-  collectionName: string
-  products: ProductSummary[]
-}
-
 export function HomePage() {
-  const [rails, setRails] = useState<Rail[]>([])
   const [collections, setCollections] = useState<CollectionDto[]>([])
   const [bestSellers, setBestSellers] = useState<ProductSummary[]>([])
   const [content, setContent] = useState<PublishedContent>({})
@@ -67,33 +45,18 @@ export function HomePage() {
         if (!cancelled) setContent(fetched)
       })
       .catch(() => {
-        // Requirement 5.8: omit content sections when the fetch fails.
+        // Omit content-driven sections when the fetch fails.
       })
 
     listCollections()
-      .then(async (fetched: CollectionDto[]) => {
+      .then((fetched) => {
         if (!cancelled) setCollections(fetched)
-
-        const candidates = RAIL_ORDER.map(({ type, heading }) => {
-          const first = fetched
-            .filter((c) => c.collectionType === type)
-            .sort((a, b) => a.sortOrder - b.sortOrder)[0]
-          return first ? { heading, first } : null
-        }).filter((c): c is { heading: string; first: CollectionDto } => c !== null)
-
-        const built = await Promise.all(
-          candidates.map(async ({ heading, first }) => {
-            const page = await listProducts({ collection: first.slug, size: RAIL_SIZE })
-            return { heading, slug: first.slug, collectionName: first.name, products: page.content }
-          })
-        )
-        if (!cancelled) setRails(built)
       })
       .catch(() => {
-        // Leave rails/collections empty if the collections/products fetch fails.
+        // Leave collections empty if the fetch fails.
       })
 
-    listProducts({ sort: 'rating', size: RAIL_SIZE })
+    listProducts({ sort: 'rating', size: 4 })
       .then((p) => {
         if (!cancelled) setBestSellers(p.content)
       })
@@ -107,25 +70,22 @@ export function HomePage() {
   }, [])
 
   const blessing = bestSellers[0]
+  // Design shows exactly four curation tiles in a 2x2 grid.
+  const featuredCollections = collections.slice(0, 4)
 
-  // Requirement 5.5/5.8: sections render only when their type has active blocks.
-  const trustItems = (content.TRUST_STRIP ?? []).flatMap(
-    (block) => (block.payload as TrustStripPayload).items ?? [],
-  )
   const testimonials = (content.TESTIMONIAL ?? []).map((block) => block.payload as TestimonialPayload)
-  const faqs = (content.FAQ ?? []).map((block) => block.payload as FaqPayload)
   const testimonial = testimonials[Math.min(testimonialIndex, testimonials.length - 1)]
 
   return (
     <div className="bg-cream-bg">
-      {/* Hero */}
-      <section className="relative flex items-center justify-center overflow-hidden py-section-gap">
+      {/* Hero: calm cream, centered type, no video (per design) */}
+      <section className="relative flex items-center justify-center py-section-gap bg-cream-bg">
         <div className="relative z-10 text-center px-margin-mobile max-w-4xl mx-auto space-y-8">
           <span className="font-label-caps text-label-caps tracking-[0.3em] text-primary uppercase block mb-4">
             Ethereal Craftsmanship
           </span>
           <h1 className="font-display-lg text-display-lg text-on-surface leading-tight md:text-6xl">
-            Avna Gems: Jewelry for the Divine Soul
+            Avana Gems: Jewelry for the Divine Soul
           </h1>
           <p className="font-body-lg text-body-lg text-secondary max-w-2xl mx-auto">
             Ethically sourced, energetically aligned gemstones curated to resonate with your highest vibration.
@@ -133,13 +93,13 @@ export function HomePage() {
           <div className="pt-8 flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               to="/shop"
-              className="px-10 py-4 border border-primary text-primary font-label-caps text-label-caps hover:bg-primary hover:text-on-primary transition-all duration-500 tracking-widest active:scale-95"
+              className="px-10 py-4 bg-on-background text-white font-label-caps text-label-caps hover:bg-primary transition-all duration-500 tracking-widest active:scale-95"
             >
               EXPLORE COLLECTIONS
             </Link>
             <Link
               to="/philosophy"
-              className="px-10 py-4 bg-primary-container/10 border border-transparent text-primary font-label-caps text-label-caps hover:border-primary transition-all duration-500 tracking-widest active:scale-95"
+              className="px-10 py-4 border border-primary text-primary font-label-caps text-label-caps hover:bg-primary hover:text-on-primary transition-all duration-500 tracking-widest active:scale-95"
             >
               OUR PHILOSOPHY
             </Link>
@@ -147,26 +107,17 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Trust strip: from published content blocks */}
-      {trustItems.length > 0 && (
-        <section className="py-12 px-margin-mobile md:px-margin-desktop bg-white border-y border-outline-variant/30">
-          <div className="max-w-7xl mx-auto flex flex-wrap justify-center gap-x-16 gap-y-6">
-            {trustItems.map((item) => (
-              <div key={item.label} className="flex items-center gap-3">
-                <span className="material-symbols-outlined text-primary">{item.icon}</span>
-                <span className="font-label-caps text-label-caps text-secondary uppercase tracking-widest">
-                  {item.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* The Avna Story */}
+      {/* The Avana Story */}
       <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-gutter items-center">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-lg shadow-sm bg-surface-container-low" />
+          <div className="relative aspect-[4/5] overflow-hidden rounded-lg shadow-sm bg-surface-container-low">
+            <img
+              src="/scenes/story.jpg"
+              alt="The Avana story"
+              className="absolute inset-0 w-full h-full object-cover"
+              loading="lazy"
+            />
+          </div>
           <div className="space-y-10 md:pl-16">
             <div className="space-y-4">
               <span className="font-label-caps text-label-caps text-primary tracking-widest">THE UNIQUE PATH</span>
@@ -174,7 +125,7 @@ export function HomePage() {
             </div>
             <div className="space-y-6 text-secondary font-body-lg text-body-lg leading-relaxed">
               <p>
-                Avna Gems was born from the belief that jewelry should be as profound as the person wearing
+                Avana Gems was born from the belief that jewelry should be as profound as the person wearing
                 it &mdash; every piece hand-selected for its energy, provenance, and craftsmanship.
               </p>
             </div>
@@ -189,21 +140,27 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Sacred Curations: bento grid populated from real collections */}
+      {/* Sacred Curations: fixed 2x2 of up to four collections */}
       <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-cream-bg">
         <div className="max-w-7xl mx-auto mb-16 text-center">
           <h2 className="font-display-lg text-display-lg text-on-surface">Sacred Curations</h2>
           <div className="w-24 h-px bg-primary mx-auto mt-6" />
         </div>
-        {collections.length > 0 && (
-          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-gutter h-auto md:h-[800px]">
-            {collections.map((collection, index) => (
+        {featuredCollections.length > 0 && (
+          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-gutter">
+            {featuredCollections.map((collection, index) => (
               <Link
                 key={collection.id}
                 to={`/collections/${collection.slug}`}
-                className={`${BENTO_SPANS[index % BENTO_SPANS.length]} relative group overflow-hidden rounded-lg bg-surface-container-low min-h-[240px]`}
+                className="relative group overflow-hidden rounded-lg bg-surface-container-low aspect-[16/10]"
               >
-                <div className="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition-colors" />
+                <img
+                  src={`/collections/${collection.slug}.jpg`}
+                  alt={collection.name}
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-black/30 group-hover:bg-black/40 transition-colors" />
                 <div className="absolute bottom-8 left-8 text-white space-y-2">
                   <span className="font-label-caps text-label-caps tracking-widest opacity-80">
                     Collection {String(index + 1).padStart(2, '0')}
@@ -248,16 +205,6 @@ export function HomePage() {
               <p className="font-body-lg text-body-lg text-secondary">
                 A high-vibration piece chosen this month to align your energy and elevate your everyday ritual.
               </p>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 border border-outline-variant/50 rounded-lg flex items-center gap-3">
-                  <span className="material-symbols-outlined text-primary">favorite</span>
-                  <span className="font-label-caps text-[10px] text-secondary uppercase">Heart Resonance</span>
-                </div>
-                <div className="p-4 border border-outline-variant/50 rounded-lg flex items-center gap-3">
-                  <span className="material-symbols-outlined text-primary">shield</span>
-                  <span className="font-label-caps text-[10px] text-secondary uppercase">Aura Protection</span>
-                </div>
-              </div>
               <div className="flex flex-col gap-4">
                 <Link
                   to={`/products/${blessing.slug}`}
@@ -277,26 +224,6 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Existing collection-type rails */}
-      {rails.map((rail) => (
-        <section key={rail.heading} className="py-section-gap px-margin-mobile md:px-margin-desktop bg-cream-bg">
-          <div className="max-w-7xl mx-auto flex justify-between items-end mb-16">
-            <h2 className="font-display-lg text-display-lg text-on-surface">{rail.heading}</h2>
-            <Link
-              to={`/collections/${rail.slug}`}
-              className="font-label-caps text-label-caps text-secondary hover:text-primary border-b border-secondary/20 pb-1"
-            >
-              View {rail.collectionName} &rarr;
-            </Link>
-          </div>
-          <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-gutter">
-            {rail.products.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
-      ))}
-
       {/* Gems & Soul blog rail: static/decorative */}
       <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-surface-container-low">
         <div className="max-w-7xl mx-auto flex justify-between items-end mb-16">
@@ -309,9 +236,15 @@ export function HomePage() {
           </span>
         </div>
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-gutter">
-          {BLOG_POSTS.map((post) => (
+          {BLOG_POSTS.map((post, i) => (
             <div key={post.title} className="group cursor-pointer">
               <div className="relative aspect-[3/4] overflow-hidden rounded-lg mb-6 bg-surface-container-high">
+                <img
+                  src={`/scenes/blog-${i + 1}.jpg`}
+                  alt={post.title}
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  loading="lazy"
+                />
                 <div className="absolute top-4 left-4 glass-effect px-3 py-1 rounded-full text-[10px] font-label-caps text-on-surface">
                   {post.category}
                 </div>
@@ -351,32 +284,6 @@ export function HomePage() {
                 ))}
               </div>
             )}
-          </div>
-        </section>
-      )}
-
-      {/* FAQ: from published content blocks */}
-      {faqs.length > 0 && (
-        <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-cream-bg">
-          <div className="max-w-4xl mx-auto">
-            <div className="mb-16 text-center">
-              <span className="font-label-caps text-label-caps text-primary tracking-widest">GUIDANCE</span>
-              <h2 className="font-display-lg text-display-lg text-on-surface mt-4">Frequently Asked Questions</h2>
-              <div className="w-24 h-px bg-primary mx-auto mt-6" />
-            </div>
-            <div className="divide-y divide-outline-variant/30 border-y border-outline-variant/30">
-              {faqs.map((faq) => (
-                <details key={faq.question} className="group py-6">
-                  <summary className="flex justify-between items-center cursor-pointer list-none">
-                    <h3 className="font-headline-md text-headline-md text-on-surface pr-8">{faq.question}</h3>
-                    <span className="material-symbols-outlined text-primary transition-transform group-open:rotate-180">
-                      expand_more
-                    </span>
-                  </summary>
-                  <p className="font-body-lg text-body-lg text-secondary leading-relaxed pt-4">{faq.answer}</p>
-                </details>
-              ))}
-            </div>
           </div>
         </section>
       )}

@@ -5,21 +5,25 @@ const PROCESS_STAGES = [
     number: '01',
     title: 'Ethical Sourcing',
     body: 'We only select stones mined with respect for the Earth and its guardians.',
+    video: '/scenes/philo-1.mp4',
   },
   {
     number: '02',
     title: 'Sacred Cleansing',
     body: 'Each gem is cleansed of previous energies using smoke, sound, and moonlight.',
+    video: '/scenes/philo-2.mp4',
   },
   {
     number: '03',
     title: 'Divine Design',
     body: "Settings use sacred geometry to amplify the stone's vibration.",
+    video: '/scenes/philo-3.mp4',
   },
   {
     number: '04',
     title: 'Soul Blessing',
     body: "Every finished piece is blessed with an intention aligned with its wearer's path.",
+    video: '/scenes/philo-4.mp4',
   },
 ]
 
@@ -95,9 +99,20 @@ export function PhilosophyPage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter">
             {PROCESS_STAGES.map((stage) => (
               <div className="group" key={stage.title}>
-                <div className="aspect-[4/5] bg-surface-container-low mb-6 overflow-hidden relative">
-                  <div className="w-full h-full bg-gradient-to-br from-outline-variant/30 to-primary/10" />
-                  <div className="absolute top-4 left-4 font-display-lg text-display-lg text-primary/20">
+                <div className="aspect-[4/5] bg-inverse-surface mb-6 overflow-hidden relative rounded-lg">
+                  <video
+                    className="absolute inset-0 w-full h-full object-cover"
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    aria-hidden="true"
+                  >
+                    <source src={stage.video} type="video/mp4" />
+                  </video>
+                  <div className="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition-colors" />
+                  <div className="absolute top-4 left-4 font-display-lg text-display-lg text-white/90 drop-shadow">
                     {stage.number}
                   </div>
                 </div>

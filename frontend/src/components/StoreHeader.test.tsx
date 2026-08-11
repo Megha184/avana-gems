@@ -50,7 +50,7 @@ describe('StoreHeader', () => {
     mockAuth(null)
     mockCart(0)
     renderHeader()
-    expect(screen.getByText('AVNA GEMS')).toBeInTheDocument()
+    expect(screen.getByText('AVANA GEMS')).toBeInTheDocument()
   })
 
   it('links Our Philosophy to /philosophy and Collections to /shop', () => {

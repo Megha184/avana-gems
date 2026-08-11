@@ -30,7 +30,7 @@ export function StoreHeader() {
           to="/"
           className="font-headline-lg text-headline-lg tracking-widest text-primary uppercase cursor-pointer"
         >
-          AVNA GEMS
+          AVANA GEMS
         </Link>
 
         <div className="flex gap-6 items-center">

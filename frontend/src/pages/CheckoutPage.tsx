@@ -100,7 +100,7 @@ export function CheckoutPage() {
         razorpayOrderId: payment.razorpayOrderId,
         amountPaise: payment.amountPaise,
         currency: payment.currency,
-        name: 'Avna Gems',
+        name: 'Avana Gems',
       })
     } catch (e) {
       // The order stays PENDING_PAYMENT server-side — keep the init fields so
@@ -181,33 +181,54 @@ export function CheckoutPage() {
   const breakdown = quote?.breakdown
 
   return (
-    <section className="checkout-page">
-      <h1>Checkout</h1>
+    <section className="checkout-page max-w-2xl mx-auto px-margin-mobile md:px-margin-desktop py-16 [&_.checkout-section]:border-b [&_.checkout-section]:border-outline-variant/40 [&_.checkout-section]:py-6 [&_h2]:font-headline-md [&_h2]:text-headline-md [&_h2]:text-on-surface [&_h2]:mb-4 [&_.price-row]:flex [&_.price-row]:justify-between [&_.price-row]:py-1 [&_.price-row-total]:border-t [&_.price-row-total]:border-outline-variant/40 [&_.price-row-total]:mt-2 [&_.price-row-total]:pt-2 [&_.price-row-total]:font-bold [&_.address-list]:list-none [&_.address-list]:p-0">
+      <h1 className="font-headline-lg text-headline-lg text-on-surface mb-8">Checkout</h1>
 
       <div className="checkout-section">
         <h2>Delivery address</h2>
         {addresses.length > 0 && (
-          <ul className="address-list">
+          <ul className="address-list flex flex-col gap-3">
             {addresses.map((addr) => (
               <li key={addr.id}>
-                <label>
+                <label
+                  className={`flex gap-3 items-start rounded-xl border p-4 cursor-pointer transition-colors ${
+                    selectedAddressId === addr.id
+                      ? 'border-primary bg-primary-fixed/20'
+                      : 'border-outline-variant hover:border-primary/50'
+                  }`}
+                >
                   <input
                     type="radio"
                     name="address"
+                    className="mt-1"
                     checked={selectedAddressId === addr.id}
                     onChange={() => setSelectedAddressId(addr.id)}
                   />
-                  {addr.name}, {addr.line1}
-                  {addr.line2 ? `, ${addr.line2}` : ''}, {addr.city}, {addr.state} - {addr.pincode}
-                  {' '}({addr.phone})
+                  <span className="font-body-md text-body-md text-on-surface">
+                    <strong className="font-semibold">{addr.name}</strong>
+                    {addr.isDefault && (
+                      <span className="ml-2 text-[10px] font-label-caps text-primary bg-primary-fixed/50 px-2 py-0.5 rounded-full">
+                        DEFAULT
+                      </span>
+                    )}
+                    <br />
+                    {addr.line1}
+                    {addr.line2 ? `, ${addr.line2}` : ''}, {addr.city}, {addr.state} - {addr.pincode}
+                    <br />
+                    <span className="text-on-surface-variant">{addr.phone}</span>
+                  </span>
                 </label>
               </li>
             ))}
           </ul>
         )}
         {!showAddressForm && (
-          <button type="button" onClick={() => setShowAddressForm(true)}>
-            Add new address
+          <button
+            type="button"
+            onClick={() => setShowAddressForm(true)}
+            className="mt-3 font-label-caps text-label-caps text-primary underline underline-offset-4 hover:opacity-70"
+          >
+            + Add new address
           </button>
         )}
         {showAddressForm && (
@@ -220,24 +241,34 @@ export function CheckoutPage() {
 
       <div className="checkout-section">
         <h2>Payment</h2>
-        <label>
-          <input
-            type="radio"
-            name="paymentMode"
-            checked={paymentMode === 'COD'}
-            onChange={() => setPaymentMode('COD')}
-          />
-          Cash on Delivery (COD)
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="paymentMode"
-            checked={paymentMode === 'ONLINE'}
-            onChange={() => setPaymentMode('ONLINE')}
-          />
-          Online payment
-        </label>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <label
+            className={`flex gap-3 items-start rounded-xl border p-4 cursor-pointer transition-colors ${
+              paymentMode === 'COD' ? 'border-primary bg-primary-fixed/20' : 'border-outline-variant hover:border-primary/50'
+            }`}
+          >
+            <input type="radio" name="paymentMode" className="mt-1" checked={paymentMode === 'COD'} onChange={() => setPaymentMode('COD')} />
+            <span>
+              <span className="block font-headline-md text-base text-on-surface">Cash on Delivery</span>
+              <span className="block font-body-md text-sm text-on-surface-variant mt-1">
+                Pay when it arrives. A small ₹50 handling fee applies.
+              </span>
+            </span>
+          </label>
+          <label
+            className={`flex gap-3 items-start rounded-xl border p-4 cursor-pointer transition-colors ${
+              paymentMode === 'ONLINE' ? 'border-primary bg-primary-fixed/20' : 'border-outline-variant hover:border-primary/50'
+            }`}
+          >
+            <input type="radio" name="paymentMode" className="mt-1" checked={paymentMode === 'ONLINE'} onChange={() => setPaymentMode('ONLINE')} />
+            <span>
+              <span className="block font-headline-md text-base text-on-surface">Pay Online</span>
+              <span className="block font-body-md text-sm text-on-surface-variant mt-1">
+                UPI / card / netbanking — enjoy a 5% prepaid discount.
+              </span>
+            </span>
+          </label>
+        </div>
       </div>
 
       <div className="checkout-section">
@@ -344,7 +375,7 @@ export function CheckoutPage() {
 
       <button
         type="button"
-        className="buy-now"
+        className="mt-8 w-full rounded-full bg-primary px-10 py-4 font-label-caps text-label-caps text-on-primary shadow-sm transition-transform active:scale-[0.98] hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed"
         onClick={handlePlaceOrder}
         disabled={
           !selectedAddressId ||

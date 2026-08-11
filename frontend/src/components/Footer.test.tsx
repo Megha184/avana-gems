@@ -18,7 +18,7 @@ function renderFooter() {
 describe('Footer', () => {
   it('renders the brand name', () => {
     renderFooter()
-    expect(screen.getByText('AVNA GEMS')).toBeInTheDocument()
+    expect(screen.getByText('AVANA GEMS')).toBeInTheDocument()
   })
 
   it('renders The Sanctuary column with an Ethics & Sourcing link', () => {
@@ -36,6 +36,6 @@ describe('Footer', () => {
 
   it('renders the copyright line', () => {
     renderFooter()
-    expect(screen.getByText(/© Avna Gems\. Crafted for the Divine Soul\./)).toBeInTheDocument()
+    expect(screen.getByText(/© Avana Gems\. Crafted for the Divine Soul\./)).toBeInTheDocument()
   })
 })
