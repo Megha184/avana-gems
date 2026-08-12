@@ -11,6 +11,7 @@ import {
   type PublishedContent,
   type TestimonialPayload,
 } from '../api/content'
+import { QuizTeaser } from '../components/QuizTeaser'
 import { formatInr, hasDiscount } from '../lib/format'
 
 const BLOG_POSTS = [
@@ -106,6 +107,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Gemstone quiz teaser — soft top-of-funnel entry (links to the full /quiz page) */}
+      <QuizTeaser />
 
       {/* The Avana Story */}
       <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white">

@@ -6,6 +6,7 @@ import { StoreHeader } from './components/StoreHeader'
 import { Footer } from './components/Footer'
 import { HomePage } from './pages/HomePage'
 import { PhilosophyPage } from './pages/PhilosophyPage'
+import { QuizPage } from './pages/QuizPage'
 import { ListingPage } from './pages/ListingPage'
 import { ProductPage } from './pages/ProductPage'
 import { LoginPage } from './pages/LoginPage'
@@ -36,6 +37,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/philosophy" element={<PhilosophyPage />} />
+              <Route path="/quiz" element={<QuizPage />} />
               <Route path="/shop" element={<ListingPage />} />
               <Route path="/collections/:slug" element={<ListingPage />} />
               <Route path="/products/:slug" element={<ProductPage />} />

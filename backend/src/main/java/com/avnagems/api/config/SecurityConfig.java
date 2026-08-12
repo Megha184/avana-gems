@@ -21,6 +21,8 @@ public class SecurityConfig {
     private static final String PATH_PRODUCTS = "/api/products/**";
     private static final String PATH_COLLECTIONS = "/api/collections/**";
     private static final String PATH_CONTENT = "/api/content/**";
+    private static final String PATH_QUIZ = "/api/quiz";
+    private static final String PATH_QUIZ_SUBMIT = "/api/quiz/submit";
     private static final String PATH_PAYMENT_WEBHOOK = "/api/payments/webhook";
     private static final String PATH_ADMIN = "/api/admin/**";
     private static final String PATH_MEDIA = "/media/**";
@@ -48,6 +50,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, PATH_PRODUCTS, PATH_COLLECTIONS).permitAll()
                         // Published content blocks are publicly readable (Req 10.4).
                         .requestMatchers(HttpMethod.GET, PATH_CONTENT).permitAll()
+                        // Public quiz: read the active quiz and submit answers (no auth).
+                        .requestMatchers(HttpMethod.GET, PATH_QUIZ).permitAll()
+                        .requestMatchers(HttpMethod.POST, PATH_QUIZ_SUBMIT).permitAll()
                         // Admin-uploaded media is publicly readable (product images/videos).
                         .requestMatchers(HttpMethod.GET, PATH_MEDIA).permitAll()
                         // Razorpay webhook is unauthenticated; its security is the
