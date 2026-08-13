@@ -22,7 +22,10 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await login(email, password)
-      navigate(redirect && redirect.startsWith('/') ? redirect : '/')
+      // Only follow same-origin paths; reject protocol-relative targets like //evil.com.
+      const safe =
+        redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
+      navigate(safe)
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Something went wrong')
     } finally {
