@@ -8,6 +8,7 @@ import {
 } from '../api/catalog'
 import {
   getPublishedContent,
+  type FounderPayload,
   type PublishedContent,
   type TestimonialPayload,
 } from '../api/content'
@@ -35,6 +36,7 @@ const BLOG_POSTS = [
 export function HomePage() {
   const [collections, setCollections] = useState<CollectionDto[]>([])
   const [bestSellers, setBestSellers] = useState<ProductSummary[]>([])
+  const [whatsNew, setWhatsNew] = useState<ProductSummary[]>([])
   const [content, setContent] = useState<PublishedContent>({})
   const [testimonialIndex, setTestimonialIndex] = useState(0)
 
@@ -65,6 +67,14 @@ export function HomePage() {
         // Leave best sellers empty if the fetch fails.
       })
 
+    listProducts({ sort: 'newest', size: 8 })
+      .then((p) => {
+        if (!cancelled) setWhatsNew(p.content)
+      })
+      .catch(() => {
+        // Omit the What's New section when the fetch fails.
+      })
+
     return () => {
       cancelled = true
     }
@@ -76,6 +86,10 @@ export function HomePage() {
 
   const testimonials = (content.TESTIMONIAL ?? []).map((block) => block.payload as TestimonialPayload)
   const testimonial = testimonials[Math.min(testimonialIndex, testimonials.length - 1)]
+
+  // Meet the Founder: prefer a published RICH_TEXT block, else a static fallback.
+  const founderBlock = (content.RICH_TEXT ?? []).find((block) => block.blockKey === 'home.founder')
+  const founderHtml = founderBlock ? (founderBlock.payload as FounderPayload).html : undefined
 
   return (
     <div className="bg-cream-bg">
@@ -110,6 +124,92 @@ export function HomePage() {
 
       {/* Gemstone quiz teaser — soft top-of-funnel entry (links to the full /quiz page) */}
       <QuizTeaser />
+
+      {/* What's New: latest arrivals, sourced from newest-sorted products */}
+      {whatsNew.length > 0 && (
+        <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-cream-bg">
+          <div className="max-w-7xl mx-auto mb-16 text-center">
+            <span className="font-label-caps text-label-caps text-primary tracking-widest">JUST ARRIVED</span>
+            <h2 className="font-display-lg text-display-lg text-on-surface mt-4">What&apos;s New</h2>
+            <div className="w-24 h-px bg-primary mx-auto mt-6" />
+          </div>
+          <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-gutter">
+            {whatsNew.map((item) => (
+              <Link
+                key={item.id}
+                to={`/products/${item.slug}`}
+                className="group block space-y-4"
+              >
+                <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-container-low">
+                  {item.imageUrl && (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <h3 className="font-headline-md text-headline-md text-on-surface">{item.name}</h3>
+                  <div className="flex items-center gap-3">
+                    <span className="text-body-lg font-body-lg text-primary">{formatInr(item.sellingPrice)}</span>
+                    {hasDiscount(item.discountPercent) && (
+                      <span className="text-secondary line-through opacity-50">{formatInr(item.mrp)}</span>
+                    )}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Meet the Founder: RICH_TEXT block when published, else a static fallback */}
+      <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white overflow-hidden">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16">
+          <div className="w-full md:w-1/2 relative aspect-[4/5] overflow-hidden rounded-lg shadow-sm bg-surface-container-low">
+            <img
+              src="/scenes/founder.jpg"
+              alt="The founder of Avana Gems"
+              className="absolute inset-0 w-full h-full object-cover"
+              loading="lazy"
+            />
+          </div>
+          <div className="w-full md:w-1/2 space-y-8">
+            <div className="space-y-4">
+              <span className="font-label-caps text-label-caps text-primary tracking-[0.3em]">OUR ORIGIN</span>
+              <h2 className="font-display-lg text-display-lg text-on-surface">Meet the Founder</h2>
+            </div>
+            {founderHtml ? (
+              <div
+                className="space-y-6 text-secondary font-body-lg text-body-lg leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: founderHtml }}
+              />
+            ) : (
+              <div className="space-y-6 text-secondary font-body-lg text-body-lg leading-relaxed">
+                <p>
+                  Avana Gems began with a single, stubborn conviction: that the stones we wear should be chosen
+                  with the same care we bring to the intentions we set. What started as a personal search for
+                  meaningful, ethically sourced gemstones grew into a studio devoted to craftsmanship, provenance,
+                  and energy.
+                </p>
+                <p>
+                  Every collection carries that founding spirit &mdash; a belief that beauty and purpose belong
+                  together, and that the right piece can quietly change how you move through your day.
+                </p>
+              </div>
+            )}
+            <Link
+              to="/philosophy"
+              className="inline-flex items-center gap-4 text-primary font-label-caps text-label-caps tracking-widest group"
+            >
+              Learn Her Story
+              <span className="w-8 h-px bg-primary group-hover:w-12 transition-all duration-300" />
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* The Avana Story */}
       <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white">
