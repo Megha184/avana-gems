@@ -260,7 +260,7 @@ export function CheckoutPage() {
               paymentMode === 'ONLINE' ? 'border-primary bg-primary-fixed/20' : 'border-outline-variant hover:border-primary/50'
             }`}
           >
-            <input type="radio" name="paymentMode" className="mt-1" checked={paymentMode === 'ONLINE'} onChange={() => setPaymentMode('ONLINE')} />
+            <input type="radio" name="paymentMode" aria-label="Online Payment" className="mt-1" checked={paymentMode === 'ONLINE'} onChange={() => setPaymentMode('ONLINE')} />
             <span>
               <span className="block font-headline-md text-base text-on-surface">Pay Online</span>
               <span className="block font-body-md text-sm text-on-surface-variant mt-1">

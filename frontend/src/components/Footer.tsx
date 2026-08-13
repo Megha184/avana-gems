@@ -4,6 +4,11 @@ const COLUMN_HEADING_CLASS = 'font-label-caps text-label-caps text-primary track
 const COLUMN_LINK_CLASS =
   'text-on-surface-variant hover:text-primary hover:translate-x-1 transition-all duration-300 inline-block'
 
+// These destinations do not have real pages yet. We keep them as anchors (href="#")
+// for now but suppress the default jump-to-top so the footer isn't jarring to use.
+// TODO: needs a real page — wire each to its route once the page exists.
+const preventJump = (e: React.MouseEvent<HTMLAnchorElement>) => e.preventDefault()
+
 export function Footer() {
   return (
     <footer className="bg-surface-container-highest border-t border-outline-variant/10">
@@ -16,10 +21,11 @@ export function Footer() {
             Elevating human vibration through the artistry of earth&apos;s most sacred treasures.
           </p>
           <div className="flex gap-4">
-            <a className="text-secondary hover:text-primary transition-colors" href="#" aria-label="Avana Gems on the web">
+            {/* TODO: needs a real page — no external social destinations wired yet. */}
+            <a className="text-secondary hover:text-primary transition-colors" href="#" onClick={preventJump} aria-label="Avana Gems on the web">
               <span className="material-symbols-outlined">public</span>
             </a>
-            <a className="text-secondary hover:text-primary transition-colors" href="#" aria-label="Avana Gems on social">
+            <a className="text-secondary hover:text-primary transition-colors" href="#" onClick={preventJump} aria-label="Avana Gems on social">
               <span className="material-symbols-outlined">camera</span>
             </a>
           </div>
@@ -28,10 +34,11 @@ export function Footer() {
         <div className="space-y-6">
           <h4 className={COLUMN_HEADING_CLASS}>THE SANCTUARY</h4>
           <ul className="space-y-3 font-body-md text-body-md">
-            <li><a className={COLUMN_LINK_CLASS} href="#">Ethics & Sourcing</a></li>
-            <li><a className={COLUMN_LINK_CLASS} href="#">Shipping & Returns</a></li>
-            <li><a className={COLUMN_LINK_CLASS} href="#">Privacy Rituals</a></li>
-            <li><a className={COLUMN_LINK_CLASS} href="#">Contact Sanctuary</a></li>
+            {/* TODO: needs a real page — no route exists for these yet. */}
+            <li><a className={COLUMN_LINK_CLASS} href="#" onClick={preventJump}>Ethics & Sourcing</a></li>
+            <li><a className={COLUMN_LINK_CLASS} href="#" onClick={preventJump}>Shipping & Returns</a></li>
+            <li><a className={COLUMN_LINK_CLASS} href="#" onClick={preventJump}>Privacy Rituals</a></li>
+            <li><a className={COLUMN_LINK_CLASS} href="#" onClick={preventJump}>Contact Sanctuary</a></li>
           </ul>
         </div>
 

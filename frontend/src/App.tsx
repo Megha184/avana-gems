@@ -15,6 +15,7 @@ import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { AdminRoute } from './admin/AdminRoute'
 import { AdminLayout } from './admin/AdminLayout'
 import { ProductsAdmin } from './admin/pages/ProductsAdmin'
@@ -93,6 +94,7 @@ export default function App() {
                 <Route path="content" element={<ContentBlocksEditor />} />
                 <Route path="reports" element={<ReportsDashboard />} />
               </Route>
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
           <Footer />
