@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   listCollections,
@@ -39,6 +39,12 @@ export function HomePage() {
   const [whatsNew, setWhatsNew] = useState<ProductSummary[]>([])
   const [content, setContent] = useState<PublishedContent>({})
   const [testimonialIndex, setTestimonialIndex] = useState(0)
+  const whatsNewRef = useRef<HTMLDivElement>(null)
+
+  const scrollWhatsNew = (direction: 1 | -1) => {
+    const el = whatsNewRef.current
+    if (el) el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: 'smooth' })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -133,34 +139,58 @@ export function HomePage() {
             <h2 className="font-display-lg text-display-lg text-on-surface mt-4">What&apos;s New</h2>
             <div className="w-24 h-px bg-primary mx-auto mt-6" />
           </div>
-          <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-gutter">
-            {whatsNew.map((item) => (
-              <Link
-                key={item.id}
-                to={`/products/${item.slug}`}
-                className="group block space-y-4"
-              >
-                <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-container-low">
-                  {item.imageUrl && (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h3 className="font-headline-md text-headline-md text-on-surface">{item.name}</h3>
-                  <div className="flex items-center gap-3">
-                    <span className="text-body-lg font-body-lg text-primary">{formatInr(item.sellingPrice)}</span>
-                    {hasDiscount(item.discountPercent) && (
-                      <span className="text-secondary line-through opacity-50">{formatInr(item.mrp)}</span>
+          <div className="max-w-7xl mx-auto relative">
+            {/* Slide arrows (desktop) */}
+            <button
+              type="button"
+              onClick={() => scrollWhatsNew(-1)}
+              aria-label="Previous"
+              className="hidden md:flex absolute -left-4 top-1/3 z-10 w-10 h-10 items-center justify-center rounded-full bg-white shadow-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
+            >
+              <span className="material-symbols-outlined">chevron_left</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollWhatsNew(1)}
+              aria-label="Next"
+              className="hidden md:flex absolute -right-4 top-1/3 z-10 w-10 h-10 items-center justify-center rounded-full bg-white shadow-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
+            >
+              <span className="material-symbols-outlined">chevron_right</span>
+            </button>
+
+            {/* Single-row, horizontally scrollable rail with snap */}
+            <div
+              ref={whatsNewRef}
+              className="flex gap-gutter overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {whatsNew.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/products/${item.slug}`}
+                  className="group block space-y-4 snap-start shrink-0 w-[78%] sm:w-[45%] md:w-[23%]"
+                >
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-container-low">
+                    {item.imageUrl && (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.name}
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        loading="lazy"
+                      />
                     )}
                   </div>
-                </div>
-              </Link>
-            ))}
+                  <div className="space-y-2">
+                    <h3 className="font-headline-md text-headline-md text-on-surface">{item.name}</h3>
+                    <div className="flex items-center gap-3">
+                      <span className="text-body-lg font-body-lg text-primary">{formatInr(item.sellingPrice)}</span>
+                      {hasDiscount(item.discountPercent) && (
+                        <span className="text-secondary line-through opacity-50">{formatInr(item.mrp)}</span>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
       )}

@@ -25,41 +25,46 @@ export function StoreHeader() {
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 bg-pearl-white/80 backdrop-blur-md glass-effect border-b border-outline-variant/30 shadow-sm flex flex-col items-center py-4 px-margin-mobile md:px-margin-desktop">
-      <div className="max-w-7xl w-full flex justify-between items-center">
-        <button
-          type="button"
-          className="md:hidden text-primary"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span className="material-symbols-outlined">{menuOpen ? 'close' : 'menu'}</span>
-        </button>
+      <div className="max-w-7xl w-full grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        {/* Left: mobile menu button + desktop nav */}
+        <div className="flex items-center justify-start">
+          <button
+            type="button"
+            className="md:hidden text-primary"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className="material-symbols-outlined">{menuOpen ? 'close' : 'menu'}</span>
+          </button>
 
-        <nav className="hidden md:flex gap-8" aria-label="Main">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.label}
-              to={item.to}
-              className={
-                item.active
-                  ? 'font-label-caps text-label-caps text-primary border-b border-primary pb-1'
-                  : NAV_LINK_CLASS
-              }
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+          <nav className="hidden md:flex gap-8" aria-label="Main">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.label}
+                to={item.to}
+                className={
+                  item.active
+                    ? 'font-label-caps text-label-caps text-primary border-b border-primary pb-1'
+                    : NAV_LINK_CLASS
+                }
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
+        {/* Center: brand logo, always visually centered regardless of nav width */}
         <Link
           to="/"
-          className="font-headline-lg text-headline-lg tracking-widest text-primary uppercase cursor-pointer"
+          className="justify-self-center whitespace-nowrap font-headline-lg text-headline-lg tracking-widest text-primary uppercase cursor-pointer"
         >
           AVANA GEMS
         </Link>
 
-        <div className="flex gap-6 items-center">
+        {/* Right: account/cart icons */}
+        <div className="flex gap-6 items-center justify-end">
           <button type="button" className={ICON_BUTTON_CLASS} aria-label="Search">
             <span className="material-symbols-outlined">search</span>
           </button>
