@@ -23,6 +23,7 @@ import { InventoryAdmin } from './admin/pages/InventoryAdmin'
 import { OrdersAdmin } from './admin/pages/OrdersAdmin'
 import { OrderDetailAdmin } from './admin/pages/OrderDetailAdmin'
 import { CouponsAdmin } from './admin/pages/CouponsAdmin'
+import { QuizAdmin } from './admin/pages/QuizAdmin'
 import { ReviewsModeration } from './admin/pages/ReviewsModeration'
 import { ContentBlocksEditor } from './admin/pages/ContentBlocksEditor'
 import { ReportsDashboard } from './admin/pages/ReportsDashboard'
@@ -90,6 +91,7 @@ export default function App() {
                 <Route path="orders" element={<OrdersAdmin />} />
                 <Route path="orders/:id" element={<OrderDetailAdmin />} />
                 <Route path="coupons" element={<CouponsAdmin />} />
+                <Route path="quiz" element={<QuizAdmin />} />
                 <Route path="reviews" element={<ReviewsModeration />} />
                 <Route path="content" element={<ContentBlocksEditor />} />
                 <Route path="reports" element={<ReportsDashboard />} />

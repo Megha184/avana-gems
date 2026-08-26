@@ -5,6 +5,7 @@ const ADMIN_NAV = [
   { to: '/admin/inventory', label: 'Inventory' },
   { to: '/admin/orders', label: 'Orders' },
   { to: '/admin/coupons', label: 'Coupons' },
+  { to: '/admin/quiz', label: 'Quiz' },
   { to: '/admin/reviews', label: 'Reviews' },
   { to: '/admin/content', label: 'Content' },
   { to: '/admin/reports', label: 'Reports' },
