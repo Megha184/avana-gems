@@ -37,6 +37,7 @@ export function ListingPage() {
   const inStock = searchParams.get('inStock') === 'true'
   const minPrice = searchParams.get('minPrice') ?? ''
   const maxPrice = searchParams.get('maxPrice') ?? ''
+  const q = searchParams.get('q') ?? ''
 
   useEffect(() => {
     listCollections()
@@ -45,6 +46,12 @@ export function ListingPage() {
         // Leave sidebar facets empty if the collections fetch fails.
       })
   }, [])
+
+  // ScrollToTop only reacts to route changes, not the ?page= param — pagination
+  // stays on the same route, so scroll to top explicitly when the page changes.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pageNo])
 
   useEffect(() => {
     let cancelled = false
@@ -61,6 +68,7 @@ export function ListingPage() {
           inStock: inStock || undefined,
           minPrice: minPrice ? Number(minPrice) : undefined,
           maxPrice: maxPrice ? Number(maxPrice) : undefined,
+          q: q || undefined,
         })
     load
       .then((p) => {
@@ -72,7 +80,7 @@ export function ListingPage() {
     return () => {
       cancelled = true
     }
-  }, [slug, sort, pageNo, inStock, minPrice, maxPrice])
+  }, [slug, sort, pageNo, inStock, minPrice, maxPrice, q])
 
   const update = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams)
@@ -89,9 +97,11 @@ export function ListingPage() {
         <div className="absolute inset-0 pattern-bg" />
         <div className="relative z-10 max-w-4xl">
           <span className="font-label-caps text-label-caps text-primary tracking-[0.2em] mb-4 block uppercase">
-            {slug ? 'Curated Collection' : 'Sacred Adornments'}
+            {slug ? 'Curated Collection' : q ? 'Search Results' : 'Sacred Adornments'}
           </span>
-          <h1 className="font-display-lg text-display-lg text-on-surface mb-6">{title}</h1>
+          <h1 className="font-display-lg text-display-lg text-on-surface mb-6">
+            {!slug && q ? `"${q}"` : title}
+          </h1>
           {error && <p className="error text-error">{error}</p>}
         </div>
         <div className="absolute right-0 bottom-0 opacity-20 lg:opacity-40 select-none pointer-events-none transform translate-y-1/4 translate-x-1/4">

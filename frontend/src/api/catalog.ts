@@ -74,6 +74,7 @@ export interface ProductListParams {
   minPrice?: number
   maxPrice?: number
   inStock?: boolean
+  q?: string
   sort?: 'newest' | 'price_asc' | 'price_desc' | 'rating'
   page?: number
   size?: number

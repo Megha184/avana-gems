@@ -328,7 +328,7 @@ export function ProductPage() {
               disabled={!variant || variant.soldOut}
               onClick={handleAddToCart}
             >
-              Add to Ritual
+              Add to Ritual <span className="opacity-70 font-normal normal-case tracking-normal">(Add to Cart)</span>
             </button>
             <button
               type="button"
@@ -337,7 +337,7 @@ export function ProductPage() {
               onClick={handleBuyNow}
             >
               <span className="material-symbols-outlined">auto_awesome</span>
-              Set Your Intention
+              Set Your Intention <span className="opacity-70 font-normal normal-case tracking-normal">(Buy Now)</span>
             </button>
           </div>
 

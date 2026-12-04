@@ -1,29 +1,34 @@
 import { Link } from 'react-router-dom'
+import { FounderCarousel } from '../components/FounderCarousel'
 
 const PROCESS_STAGES = [
   {
     number: '01',
     title: 'Ethical Sourcing',
     body: 'We only select stones mined with respect for the Earth and its guardians.',
-    video: '/scenes/philo-1.mp4',
+    image: '/scenes/philo-1.jpg',
+    to: '/stones/protection',
   },
   {
     number: '02',
     title: 'Sacred Cleansing',
     body: 'Each gem is cleansed of previous energies using smoke, sound, and moonlight.',
-    video: '/scenes/philo-2.mp4',
+    image: '/scenes/philo-2.jpg',
+    to: '/stones/k2-jasper',
   },
   {
     number: '03',
     title: 'Divine Design',
     body: "Settings use sacred geometry to amplify the stone's vibration.",
-    video: '/scenes/philo-3.mp4',
+    image: '/scenes/philo-3.jpg',
+    to: '/stones/tiger-eye',
   },
   {
     number: '04',
     title: 'Soul Blessing',
     body: "Every finished piece is blessed with an intention aligned with its wearer's path.",
-    video: '/scenes/philo-4.mp4',
+    image: '/scenes/philo-4.jpg',
+    to: '/stones/rose-quartz',
   },
 ]
 
@@ -58,10 +63,13 @@ export function PhilosophyPage() {
       {/* Vision hero: "From Earth to Soul" */}
       <section className="relative min-h-[80vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="absolute inset-0 z-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 h-full">
-            <div className="relative overflow-hidden bg-gradient-to-br from-primary to-on-surface" />
-            <div className="relative overflow-hidden border-l border-outline-variant/20 bg-gradient-to-br from-emerald-accent/40 to-primary" />
-          </div>
+          <img
+            src="/scenes/hero.jpg"
+            alt=""
+            className="w-full h-full object-cover opacity-70"
+            aria-hidden="true"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-primary/60 via-primary/30 to-primary/70" />
         </div>
         <div className="relative z-10 text-center px-margin-mobile">
           <h1 className="font-display-lg text-display-lg md:text-[80px] text-pearl-white drop-shadow-2xl mb-4 tracking-tight">
@@ -98,27 +106,24 @@ export function PhilosophyPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter">
             {PROCESS_STAGES.map((stage) => (
-              <div className="group" key={stage.title}>
+              <Link to={stage.to} className="group block" key={stage.title}>
                 <div className="aspect-[4/5] bg-inverse-surface mb-6 overflow-hidden relative rounded-lg">
-                  <video
-                    className="absolute inset-0 w-full h-full object-cover"
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                    aria-hidden="true"
-                  >
-                    <source src={stage.video} type="video/mp4" />
-                  </video>
+                  <img
+                    src={stage.image}
+                    alt={stage.title}
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                  />
                   <div className="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition-colors" />
                   <div className="absolute top-4 left-4 font-display-lg text-display-lg text-white/90 drop-shadow">
                     {stage.number}
                   </div>
                 </div>
-                <h3 className="font-headline-md text-headline-md mb-2">{stage.title}</h3>
+                <h3 className="font-headline-md text-headline-md mb-2 group-hover:text-primary transition-colors">
+                  {stage.title}
+                </h3>
                 <p className="font-body-md text-body-md text-secondary">{stage.body}</p>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -138,10 +143,17 @@ export function PhilosophyPage() {
                 With over two decades of experience in gemology and ancient spiritual practices, Elowen hand-selects
                 every stone that enters our atelier, ensuring each piece carries a story worth telling.
               </p>
+              <Link
+                to="/journey"
+                className="inline-flex items-center gap-4 text-primary font-label-caps text-label-caps tracking-widest group"
+              >
+                Read Her Full Journey
+                <span className="w-8 h-px bg-primary group-hover:w-12 transition-all duration-300" />
+              </Link>
             </div>
           </div>
-          <div className="relative order-1 md:order-2 h-full min-h-[400px]">
-            <div className="w-full h-full bg-gradient-to-br from-primary/30 to-emerald-accent/20" />
+          <div className="relative order-1 md:order-2 h-full min-h-[400px] flex items-center justify-center p-8">
+            <FounderCarousel />
           </div>
         </div>
       </section>
@@ -165,7 +177,12 @@ export function PhilosophyPage() {
           </div>
           <div className="w-full md:w-1/2 relative">
             <div className="aspect-square bg-surface-container rounded-full overflow-hidden p-12">
-              <div className="w-full h-full rounded-full bg-gradient-to-br from-primary/20 to-emerald-accent/30" />
+              <img
+                src="/scenes/story.jpg"
+                alt="Ethically sourced gemstones and recycled gold"
+                className="w-full h-full rounded-full object-cover"
+                loading="lazy"
+              />
             </div>
             <div className="absolute -bottom-6 -left-6 bg-pearl-white shadow-xl px-6 py-4 border border-outline-variant/30 flex items-center gap-3">
               <span className="w-3 h-3 bg-emerald-accent rounded-full animate-pulse" />

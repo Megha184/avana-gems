@@ -8,6 +8,8 @@ import * as catalog from '../api/catalog'
 import type { CollectionDto, PageResponse, ProductSummary } from '../api/catalog'
 import * as content from '../api/content'
 import type { ContentBlockDto, PublishedContent } from '../api/content'
+import * as blog from '../api/blog'
+import type { BlogPostSummary } from '../api/blog'
 import { AuthProvider } from '../auth/AuthContext'
 
 const collections: CollectionDto[] = [
@@ -71,6 +73,7 @@ function mockProductsBySort(bySort: Partial<Record<string, PageResponse<ProductS
 function mockCatalog() {
   vi.spyOn(catalog, 'listCollections').mockResolvedValue([])
   vi.spyOn(catalog, 'listProducts').mockResolvedValue({ content: [], page: 0, size: 4, totalElements: 0, totalPages: 0 })
+  vi.spyOn(blog, 'listBlogPosts').mockResolvedValue({ content: [], page: 0, size: 3, totalElements: 0, totalPages: 0 })
 }
 
 function renderHome() {
@@ -160,6 +163,7 @@ describe('HomePage', () => {
   it('leaves curations and blessing empty when the fetches fail', async () => {
     vi.spyOn(catalog, 'listCollections').mockRejectedValue(new Error('boom'))
     vi.spyOn(catalog, 'listProducts').mockRejectedValue(new Error('boom'))
+    vi.spyOn(blog, 'listBlogPosts').mockRejectedValue(new Error('boom'))
     vi.spyOn(content, 'getPublishedContent').mockResolvedValue({})
     renderHome()
     await waitFor(() => expect(screen.getByText('Sacred Curations')).toBeInTheDocument())
@@ -167,12 +171,30 @@ describe('HomePage', () => {
     expect(screen.queryAllByRole('link', { name: /collections\// })).toHaveLength(0)
   })
 
-  it('renders static Gems & Soul and newsletter sections', () => {
+  it('renders Gems & Soul from fetched blog posts, and the newsletter section', async () => {
     mockCatalog()
     vi.spyOn(content, 'getPublishedContent').mockResolvedValue({})
+    const posts: BlogPostSummary[] = [
+      {
+        id: 1, slug: 'understanding-amethyst', title: 'Understanding Amethyst', category: 'MINDFULNESS',
+        excerpt: 'Dive into the calming resonance of the stone of spirit...',
+        coverImageUrl: null, publishedAt: '2024-01-01T00:00:00Z',
+      },
+    ]
+    vi.spyOn(blog, 'listBlogPosts').mockResolvedValue({ content: posts, page: 0, size: 3, totalElements: 1, totalPages: 1 })
     renderHome()
-    expect(screen.getByText('Gems & Soul')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Gems & Soul')).toBeInTheDocument())
+    expect(screen.getByText('Understanding Amethyst')).toBeInTheDocument()
     expect(screen.getByText('Join the Soul Circle')).toBeInTheDocument()
+  })
+
+  it('omits Gems & Soul when there are no blog posts', async () => {
+    mockCatalog()
+    vi.spyOn(content, 'getPublishedContent').mockResolvedValue({})
+    vi.spyOn(blog, 'listBlogPosts').mockResolvedValue({ content: [], page: 0, size: 3, totalElements: 0, totalPages: 0 })
+    renderHome()
+    await waitFor(() => expect(screen.getByText('Sacred Curations')).toBeInTheDocument())
+    expect(screen.queryByText('Gems & Soul')).not.toBeInTheDocument()
   })
 
   it('renders the testimonial but not the removed trust strip or FAQ sections', async () => {
@@ -239,7 +261,7 @@ describe('HomePage', () => {
     await waitFor(() => expect(screen.getByText('Meet the Founder')).toBeInTheDocument())
     expect(screen.getByText(/lifelong gem seeker on a mission of intention/i)).toBeInTheDocument()
     const cta = screen.getByRole('link', { name: /Learn Her Story/i })
-    expect(cta).toHaveAttribute('href', '/philosophy')
+    expect(cta).toHaveAttribute('href', '/journey')
     expect(screen.queryByText('Meet the Curator')).not.toBeInTheDocument()
   })
 
@@ -248,7 +270,7 @@ describe('HomePage', () => {
     vi.spyOn(content, 'getPublishedContent').mockResolvedValue({})
     renderHome()
     await waitFor(() => expect(screen.getByText('Meet the Founder')).toBeInTheDocument())
-    expect(screen.getByRole('link', { name: /Learn Her Story/i })).toHaveAttribute('href', '/philosophy')
+    expect(screen.getByRole('link', { name: /Learn Her Story/i })).toHaveAttribute('href', '/journey')
     expect(screen.queryByText('Meet the Curator')).not.toBeInTheDocument()
   })
 
@@ -257,6 +279,6 @@ describe('HomePage', () => {
     vi.spyOn(content, 'getPublishedContent').mockRejectedValue(new Error('boom'))
     renderHome()
     await waitFor(() => expect(screen.getByText('Meet the Founder')).toBeInTheDocument())
-    expect(screen.getByRole('link', { name: /Learn Her Story/i })).toHaveAttribute('href', '/philosophy')
+    expect(screen.getByRole('link', { name: /Learn Her Story/i })).toHaveAttribute('href', '/journey')
   })
 })

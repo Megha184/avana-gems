@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 
@@ -7,21 +7,30 @@ const NAV_LINK_CLASS =
   'font-label-caps text-label-caps text-secondary hover:text-primary transition-colors duration-300'
 const ICON_BUTTON_CLASS = 'text-primary hover:opacity-70 transition-opacity duration-300 active:scale-95'
 
-// Four primary nav items per the design. Chakra Guide and Bespoke do not yet have
-// dedicated routes, so they point at the closest existing pages for now.
 const NAV_ITEMS = [
-  { label: 'Collections', to: '/shop', active: true },
-  { label: 'Our Philosophy', to: '/philosophy', active: false },
-  { label: 'Chakra Guide', to: '/philosophy', active: false },
-  { label: 'Bespoke', to: '/shop', active: false },
+  { label: 'Collections', to: '/shop' },
+  { label: 'Our Philosophy', to: '/philosophy' },
 ]
 
 export function StoreHeader() {
   const { user, logout } = useAuth()
   const { itemCount } = useCart()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
 
   const closeMenu = () => setMenuOpen(false)
+
+  const submitSearch = (e: FormEvent) => {
+    e.preventDefault()
+    const q = searchQuery.trim()
+    if (!q) return
+    navigate(`/shop?q=${encodeURIComponent(q)}`)
+    setSearchOpen(false)
+    setSearchQuery('')
+  }
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 bg-pearl-white/80 backdrop-blur-md glass-effect border-b border-outline-variant/30 shadow-sm flex flex-col items-center py-4 px-margin-mobile md:px-margin-desktop">
@@ -38,13 +47,17 @@ export function StoreHeader() {
             <span className="material-symbols-outlined">{menuOpen ? 'close' : 'menu'}</span>
           </button>
 
-          <nav className="hidden md:flex gap-8" aria-label="Main">
+          <nav className="hidden md:flex items-center gap-8" aria-label="Main">
+            <Link to="/" className={ICON_BUTTON_CLASS} aria-label="Home">
+              <span className="material-symbols-outlined">home</span>
+            </Link>
+
             {NAV_ITEMS.map((item) => (
               <Link
                 key={item.label}
                 to={item.to}
                 className={
-                  item.active
+                  pathname === item.to
                     ? 'font-label-caps text-label-caps text-primary border-b border-primary pb-1'
                     : NAV_LINK_CLASS
                 }
@@ -65,9 +78,34 @@ export function StoreHeader() {
 
         {/* Right: account/cart icons */}
         <div className="flex gap-6 items-center justify-end">
-          <button type="button" className={ICON_BUTTON_CLASS} aria-label="Search">
-            <span className="material-symbols-outlined">search</span>
-          </button>
+          {searchOpen ? (
+            <form onSubmit={submitSearch} className="flex items-center gap-2">
+              <input
+                type="search"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onBlur={() => {
+                  if (!searchQuery.trim()) setSearchOpen(false)
+                }}
+                placeholder="Search products…"
+                aria-label="Search products"
+                className="w-32 sm:w-48 border-b border-primary bg-transparent px-1 py-1 text-primary focus:outline-none"
+              />
+              <button type="submit" className={ICON_BUTTON_CLASS} aria-label="Submit search">
+                <span className="material-symbols-outlined">search</span>
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className={ICON_BUTTON_CLASS}
+              aria-label="Search"
+              onClick={() => setSearchOpen(true)}
+            >
+              <span className="material-symbols-outlined">search</span>
+            </button>
+          )}
 
           <Link to="/cart" className={`${ICON_BUTTON_CLASS} relative`} aria-label="Cart">
             <span className="material-symbols-outlined">shopping_bag</span>
@@ -100,13 +138,17 @@ export function StoreHeader() {
           className="md:hidden max-w-7xl w-full mt-4 pt-4 border-t border-outline-variant/30 flex flex-col gap-4"
           aria-label="Mobile"
         >
+          <Link to="/" onClick={closeMenu} className={pathname === '/' ? 'font-label-caps text-label-caps text-primary' : NAV_LINK_CLASS}>
+            Home
+          </Link>
+
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.label}
               to={item.to}
               onClick={closeMenu}
               className={
-                item.active
+                pathname === item.to
                   ? 'font-label-caps text-label-caps text-primary'
                   : NAV_LINK_CLASS
               }

@@ -21,6 +21,7 @@ public class SecurityConfig {
     private static final String PATH_PRODUCTS = "/api/products/**";
     private static final String PATH_COLLECTIONS = "/api/collections/**";
     private static final String PATH_CONTENT = "/api/content/**";
+    private static final String PATH_BLOG = "/api/blog/**";
     private static final String PATH_QUIZ = "/api/quiz";
     private static final String PATH_QUIZ_SUBMIT = "/api/quiz/submit";
     private static final String PATH_PAYMENT_WEBHOOK = "/api/payments/webhook";
@@ -50,6 +51,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, PATH_PRODUCTS, PATH_COLLECTIONS).permitAll()
                         // Published content blocks are publicly readable (Req 10.4).
                         .requestMatchers(HttpMethod.GET, PATH_CONTENT).permitAll()
+                        // Public journal/blog reads.
+                        .requestMatchers(HttpMethod.GET, PATH_BLOG).permitAll()
                         // Public quiz: read the active quiz and submit answers (no auth).
                         .requestMatchers(HttpMethod.GET, PATH_QUIZ).permitAll()
                         .requestMatchers(HttpMethod.POST, PATH_QUIZ_SUBMIT).permitAll()

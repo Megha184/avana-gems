@@ -3,9 +3,14 @@ import { AuthProvider } from './auth/AuthContext'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { CartProvider } from './cart/CartContext'
 import { StoreHeader } from './components/StoreHeader'
+import { ScrollToTop } from './components/ScrollToTop'
 import { Footer } from './components/Footer'
 import { HomePage } from './pages/HomePage'
 import { PhilosophyPage } from './pages/PhilosophyPage'
+import { StoneGuidePage } from './pages/StoneGuidePage'
+import { FounderJourneyPage } from './pages/FounderJourneyPage'
+import { JournalListPage } from './pages/JournalListPage'
+import { JournalPostPage } from './pages/JournalPostPage'
 import { QuizPage } from './pages/QuizPage'
 import { ListingPage } from './pages/ListingPage'
 import { ProductPage } from './pages/ProductPage'
@@ -23,6 +28,7 @@ import { InventoryAdmin } from './admin/pages/InventoryAdmin'
 import { OrdersAdmin } from './admin/pages/OrdersAdmin'
 import { OrderDetailAdmin } from './admin/pages/OrderDetailAdmin'
 import { CouponsAdmin } from './admin/pages/CouponsAdmin'
+import { BlogAdmin } from './admin/pages/BlogAdmin'
 import { QuizAdmin } from './admin/pages/QuizAdmin'
 import { ReviewsModeration } from './admin/pages/ReviewsModeration'
 import { ContentBlocksEditor } from './admin/pages/ContentBlocksEditor'
@@ -34,11 +40,16 @@ export default function App() {
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <StoreHeader />
           <main className="store-main pt-24">
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/philosophy" element={<PhilosophyPage />} />
+              <Route path="/stones/:slug" element={<StoneGuidePage />} />
+              <Route path="/journey" element={<FounderJourneyPage />} />
+              <Route path="/journal" element={<JournalListPage />} />
+              <Route path="/journal/:slug" element={<JournalPostPage />} />
               <Route path="/quiz" element={<QuizPage />} />
               <Route path="/shop" element={<ListingPage />} />
               <Route path="/collections/:slug" element={<ListingPage />} />
@@ -91,6 +102,7 @@ export default function App() {
                 <Route path="orders" element={<OrdersAdmin />} />
                 <Route path="orders/:id" element={<OrderDetailAdmin />} />
                 <Route path="coupons" element={<CouponsAdmin />} />
+                <Route path="blog" element={<BlogAdmin />} />
                 <Route path="quiz" element={<QuizAdmin />} />
                 <Route path="reviews" element={<ReviewsModeration />} />
                 <Route path="content" element={<ContentBlocksEditor />} />

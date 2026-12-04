@@ -40,4 +40,17 @@ describe('PhilosophyPage', () => {
     expect(links.length).toBeGreaterThan(0)
     links.forEach((link) => expect(link).toHaveAttribute('href', '/shop'))
   })
+
+  it('links each process stage to its stone guide page, not a collection', () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: /Ethical Sourcing/i })).toHaveAttribute('href', '/stones/protection')
+    expect(screen.getByRole('link', { name: /Sacred Cleansing/i })).toHaveAttribute('href', '/stones/k2-jasper')
+    expect(screen.getByRole('link', { name: /Divine Design/i })).toHaveAttribute('href', '/stones/tiger-eye')
+    expect(screen.getByRole('link', { name: /Soul Blessing/i })).toHaveAttribute('href', '/stones/rose-quartz')
+  })
+
+  it('links to the founder journey page from Meet the Curator', () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: /Read Her Full Journey/i })).toHaveAttribute('href', '/journey')
+  })
 })

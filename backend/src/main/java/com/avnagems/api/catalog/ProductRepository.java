@@ -27,11 +27,14 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
           AND (:minPrice IS NULL OR p.minPrice >= :minPrice)
           AND (:maxPrice IS NULL OR p.minPrice <= :maxPrice)
           AND (:inStock = false OR p.totalStock > 0)
+          AND (:query IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:query AS string), '%'))
+                OR LOWER(p.description) LIKE LOWER(CONCAT('%', CAST(:query AS string), '%')))
         """)
     Page<Product> search(@Param("collectionId") Long collectionId,
                          @Param("minPrice") BigDecimal minPrice,
                          @Param("maxPrice") BigDecimal maxPrice,
                          @Param("inStock") boolean inStock,
+                         @Param("query") String query,
                          Pageable pageable);
 
     @Query("""

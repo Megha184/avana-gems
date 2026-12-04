@@ -37,7 +37,7 @@ public class CatalogService {
     }
 
     public record ProductQuery(String collectionSlug, BigDecimal minPrice, BigDecimal maxPrice,
-                               boolean inStock, String sort, int page, int size) {}
+                               boolean inStock, String query, String sort, int page, int size) {}
 
     @Transactional(readOnly = true)
     public PageResponse<ProductSummary> listProducts(ProductQuery q) {
@@ -45,13 +45,14 @@ public class CatalogService {
         if (q.collectionSlug() != null && !q.collectionSlug().isBlank()) {
             collectionId = resolveActiveCollection(q.collectionSlug()).getId();
         }
-        return searchProducts(collectionId, q.minPrice(), q.maxPrice(), q.inStock(), q.sort(), q.page(), q.size());
+        return searchProducts(collectionId, q.minPrice(), q.maxPrice(), q.inStock(), q.query(), q.sort(), q.page(), q.size());
     }
 
     private PageResponse<ProductSummary> searchProducts(Long collectionId, BigDecimal minPrice,
-            BigDecimal maxPrice, boolean inStock, String sort, int page, int size) {
+            BigDecimal maxPrice, boolean inStock, String query, String sort, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), clampSize(size), sortFor(sort));
-        Page<Product> resultPage = products.search(collectionId, minPrice, maxPrice, inStock, pageable);
+        String normalizedQuery = (query == null || query.isBlank()) ? null : query.trim();
+        Page<Product> resultPage = products.search(collectionId, minPrice, maxPrice, inStock, normalizedQuery, pageable);
         return PageResponse.of(resultPage.map(mapper::toSummary));
     }
 
@@ -65,7 +66,7 @@ public class CatalogService {
     @Transactional(readOnly = true)
     public CollectionDetailResponse getCollection(String slug, String sort, int page, int size) {
         Collection collection = resolveActiveCollection(slug);
-        var productsPage = searchProducts(collection.getId(), null, null, false, sort, page, size);
+        var productsPage = searchProducts(collection.getId(), null, null, false, null, sort, page, size);
         return new CollectionDetailResponse(toCollectionDto(collection), productsPage);
     }
 

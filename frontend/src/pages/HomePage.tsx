@@ -6,37 +6,22 @@ import {
   type CollectionDto,
   type ProductSummary,
 } from '../api/catalog'
+import { listBlogPosts, type BlogPostSummary } from '../api/blog'
 import {
   getPublishedContent,
   type FounderPayload,
   type PublishedContent,
   type TestimonialPayload,
 } from '../api/content'
+import { FounderCarousel } from '../components/FounderCarousel'
 import { QuizTeaser } from '../components/QuizTeaser'
 import { formatInr, hasDiscount } from '../lib/format'
-
-const BLOG_POSTS = [
-  {
-    category: 'MINDFULNESS',
-    title: 'Understanding Amethyst',
-    excerpt: 'Dive into the calming resonance of the stone of spirit...',
-  },
-  {
-    category: 'INTENTION',
-    title: 'The Power of Intention',
-    excerpt: 'How to charge your jewelry with your personal goals...',
-  },
-  {
-    category: 'WISDOM',
-    title: 'A Guide to Rare Stones',
-    excerpt: "Exploring the world's most high-vibration treasures...",
-  },
-]
 
 export function HomePage() {
   const [collections, setCollections] = useState<CollectionDto[]>([])
   const [bestSellers, setBestSellers] = useState<ProductSummary[]>([])
   const [whatsNew, setWhatsNew] = useState<ProductSummary[]>([])
+  const [blogPosts, setBlogPosts] = useState<BlogPostSummary[]>([])
   const [content, setContent] = useState<PublishedContent>({})
   const [testimonialIndex, setTestimonialIndex] = useState(0)
   const whatsNewRef = useRef<HTMLDivElement>(null)
@@ -71,6 +56,14 @@ export function HomePage() {
       })
       .catch(() => {
         // Leave best sellers empty if the fetch fails.
+      })
+
+    listBlogPosts({ size: 3 })
+      .then((p) => {
+        if (!cancelled) setBlogPosts(p.content)
+      })
+      .catch(() => {
+        // Omit the journal rail if the fetch fails.
       })
 
     listProducts({ sort: 'newest', size: 8 })
@@ -198,14 +191,7 @@ export function HomePage() {
       {/* Meet the Founder: RICH_TEXT block when published, else a static fallback */}
       <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white overflow-hidden">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16">
-          <div className="w-full md:w-1/2 relative aspect-[4/5] overflow-hidden rounded-lg shadow-sm bg-surface-container-low">
-            <img
-              src="/scenes/founder.jpg"
-              alt="The founder of Avana Gems"
-              className="absolute inset-0 w-full h-full object-cover"
-              loading="lazy"
-            />
-          </div>
+          <FounderCarousel />
           <div className="w-full md:w-1/2 space-y-8">
             <div className="space-y-4">
               <span className="font-label-caps text-label-caps text-primary tracking-[0.3em]">OUR ORIGIN</span>
@@ -231,7 +217,7 @@ export function HomePage() {
               </div>
             )}
             <Link
-              to="/philosophy"
+              to="/journey"
               className="inline-flex items-center gap-4 text-primary font-label-caps text-label-caps tracking-widest group"
             >
               Learn Her Story
@@ -358,37 +344,46 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Gems & Soul blog rail: static/decorative */}
-      <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-surface-container-low">
-        <div className="max-w-7xl mx-auto flex justify-between items-end mb-16">
-          <div className="space-y-4">
-            <span className="font-label-caps text-label-caps text-primary tracking-widest">ENLIGHTENMENT</span>
-            <h2 className="font-display-lg text-display-lg text-on-surface">Gems &amp; Soul</h2>
-          </div>
-          <span className="font-label-caps text-label-caps text-secondary border-b border-secondary/20 pb-1 hidden md:block">
-            EXPLORE THE JOURNAL
-          </span>
-        </div>
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-gutter">
-          {BLOG_POSTS.map((post, i) => (
-            <div key={post.title} className="group cursor-pointer">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-lg mb-6 bg-surface-container-high">
-                <img
-                  src={`/scenes/blog-${i + 1}.jpg`}
-                  alt={post.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  loading="lazy"
-                />
-                <div className="absolute top-4 left-4 glass-effect px-3 py-1 rounded-full text-[10px] font-label-caps text-on-surface">
-                  {post.category}
-                </div>
-              </div>
-              <h3 className="font-headline-md text-headline-md mb-2">{post.title}</h3>
-              <p className="text-secondary font-body-md line-clamp-2">{post.excerpt}</p>
+      {/* Gems & Soul blog rail */}
+      {blogPosts.length > 0 && (
+        <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-surface-container-low">
+          <div className="max-w-7xl mx-auto flex justify-between items-end mb-16">
+            <div className="space-y-4">
+              <span className="font-label-caps text-label-caps text-primary tracking-widest">ENLIGHTENMENT</span>
+              <h2 className="font-display-lg text-display-lg text-on-surface">Gems &amp; Soul</h2>
             </div>
-          ))}
-        </div>
-      </section>
+            <Link
+              to="/journal"
+              className="font-label-caps text-label-caps text-secondary hover:text-primary border-b border-secondary/20 hover:border-primary pb-1 hidden md:block transition-colors duration-300"
+            >
+              EXPLORE THE JOURNAL
+            </Link>
+          </div>
+          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-gutter">
+            {blogPosts.map((post) => (
+              <Link key={post.id} to={`/journal/${post.slug}`} className="group block">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-lg mb-6 bg-surface-container-high">
+                  {post.coverImageUrl && (
+                    <img
+                      src={post.coverImageUrl}
+                      alt={post.title}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="absolute top-4 left-4 glass-effect px-3 py-1 rounded-full text-[10px] font-label-caps text-on-surface">
+                    {post.category}
+                  </div>
+                </div>
+                <h3 className="font-headline-md text-headline-md mb-2 group-hover:text-primary transition-colors">
+                  {post.title}
+                </h3>
+                <p className="text-secondary font-body-md line-clamp-2">{post.excerpt}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Soulstars testimonial: from published content blocks */}
       {testimonial && (
