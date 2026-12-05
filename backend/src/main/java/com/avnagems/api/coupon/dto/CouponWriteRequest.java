@@ -22,4 +22,15 @@ public record CouponWriteRequest(
         Instant validTo,
         Integer usageLimit,
         Integer perUserLimit) {
+
+    public CouponWriteRequest(
+            String code,
+            CouponType type,
+            BigDecimal value,
+            BigDecimal minOrder,
+            Instant validFrom,
+            Instant validTo,
+            Integer usageLimit) {
+        this(code, type, value, minOrder, validFrom, validTo, usageLimit, null);
+    }
 }
