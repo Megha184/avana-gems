@@ -371,7 +371,7 @@ export function HomePage() {
                       loading="lazy"
                     />
                   )}
-                  <div className="absolute top-4 left-4 glass-effect px-3 py-1 rounded-full text-[10px] font-label-caps text-on-surface">
+                  <div className="absolute top-4 left-4 bg-pearl-white/90 backdrop-blur-sm px-3 py-1 rounded-full text-[10px] font-label-caps text-primary shadow-sm">
                     {post.category}
                   </div>
                 </div>

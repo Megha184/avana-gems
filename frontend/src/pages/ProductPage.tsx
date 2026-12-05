@@ -385,7 +385,7 @@ export function ProductPage() {
               <img className="w-full h-full object-cover" src={editorialImage.url} alt={product.name} />
             )}
             {product.certificationLabel && (
-              <div className="absolute -bottom-10 -left-10 bg-primary-container text-on-primary-container p-10 hidden md:block">
+              <div className="absolute bottom-4 left-4 bg-primary-container text-on-primary-container px-6 py-4 shadow-lg hidden md:block">
                 <p className="font-display-lg text-display-lg">AA+</p>
                 <p className="font-label-caps text-label-caps tracking-widest">CERTIFIED GRADE</p>
               </div>
