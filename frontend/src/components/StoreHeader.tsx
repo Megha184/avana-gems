@@ -4,12 +4,12 @@ import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 
 const NAV_LINK_CLASS =
-  'font-label-caps text-label-caps text-secondary hover:text-primary transition-colors duration-300'
+  'whitespace-nowrap font-label-caps text-label-caps text-secondary hover:text-primary transition-colors duration-300'
 const ICON_BUTTON_CLASS = 'text-primary hover:opacity-70 transition-opacity duration-300 active:scale-95'
 
 const NAV_ITEMS = [
   { label: 'Collections', to: '/shop' },
-  { label: 'Gemstone Quiz', to: '/quiz' },
+  { label: 'Quiz', to: '/quiz' },
   { label: 'Journal', to: '/journal' },
   { label: 'Our Philosophy', to: '/philosophy' },
 ]
@@ -41,7 +41,7 @@ export function StoreHeader() {
         <div className="flex items-center justify-start">
           <button
             type="button"
-            className="md:hidden text-primary"
+            className="lg:hidden text-primary"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
@@ -49,7 +49,7 @@ export function StoreHeader() {
             <span className="material-symbols-outlined">{menuOpen ? 'close' : 'menu'}</span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-8" aria-label="Main">
+          <nav className="hidden lg:flex items-center gap-6" aria-label="Main">
             <Link to="/" className={ICON_BUTTON_CLASS} aria-label="Home">
               <span className="material-symbols-outlined">home</span>
             </Link>
@@ -60,7 +60,7 @@ export function StoreHeader() {
                 to={item.to}
                 className={
                   pathname === item.to
-                    ? 'font-label-caps text-label-caps text-primary border-b border-primary pb-1'
+                    ? 'whitespace-nowrap font-label-caps text-label-caps text-primary border-b border-primary pb-1'
                     : NAV_LINK_CLASS
                 }
               >
@@ -120,15 +120,15 @@ export function StoreHeader() {
 
           {user ? (
             <>
-              <Link to="/orders" className={NAV_LINK_CLASS}>
+              <Link to="/orders" className={`hidden lg:inline-block ${NAV_LINK_CLASS}`}>
                 Orders
               </Link>
-              <button type="button" className={NAV_LINK_CLASS} onClick={logout}>
+              <button type="button" className={`hidden lg:inline-block ${NAV_LINK_CLASS}`} onClick={logout}>
                 Sign Out
               </button>
             </>
           ) : (
-            <Link to="/login" className={NAV_LINK_CLASS}>
+            <Link to="/login" className={`hidden lg:inline-block ${NAV_LINK_CLASS}`}>
               Sign In
             </Link>
           )}
@@ -137,7 +137,7 @@ export function StoreHeader() {
 
       {menuOpen && (
         <nav
-          className="md:hidden max-w-7xl w-full mt-4 pt-4 border-t border-outline-variant/30 flex flex-col gap-4"
+          className="lg:hidden max-w-7xl w-full mt-4 pt-4 border-t border-outline-variant/30 flex flex-col gap-4"
           aria-label="Mobile"
         >
           <Link to="/" onClick={closeMenu} className={pathname === '/' ? 'font-label-caps text-label-caps text-primary' : NAV_LINK_CLASS}>

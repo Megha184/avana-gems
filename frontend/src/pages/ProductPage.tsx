@@ -68,9 +68,9 @@ export function ProductPage() {
         if (cancelled) return
         setProduct(p)
         setSelectedSku(p.variants[0]?.sku ?? null)
-        // If the product has a reel video, show it as the main media by default.
-        const videoIdx = p.images.findIndex((im) => /\.(mp4|webm|mov)$/i.test(im.url))
-        setSelectedImageIndex(videoIdx >= 0 ? videoIdx : 0)
+        // Show the first clean product photo by default; videos remain selectable in thumbnails.
+        const photoIdx = p.images.findIndex((im) => !/\.(mp4|webm|mov)$/i.test(im.url))
+        setSelectedImageIndex(photoIdx >= 0 ? photoIdx : 0)
       })
       .catch((e: { status?: number }) => {
         if (cancelled) return
