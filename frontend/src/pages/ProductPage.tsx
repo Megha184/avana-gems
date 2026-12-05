@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getProduct, type ProductDetail, type VariantDto } from '../api/catalog'
 import {
   createReview,
@@ -38,7 +38,6 @@ const TRUST_ROW = [
 export function ProductPage() {
   const { slug } = useParams()
   const navigate = useNavigate()
-  const location = useLocation()
   const { user } = useAuth()
   const { add } = useCart()
   const [product, setProduct] = useState<ProductDetail | null>(null)
@@ -137,34 +136,38 @@ export function ProductPage() {
   const variant: VariantDto | undefined =
     product.variants.find((v) => v.sku === selectedSku) ?? product.variants[0]
   const selectedImage = product.images[selectedImageIndex] ?? product.images[0]
+  const editorialImage =
+    product.images.find((im) => !/\.(mp4|webm|mov)$/i.test(im.url)) ??
+    (selectedImage && !/\.(mp4|webm|mov)$/i.test(selectedImage.url) ? selectedImage : undefined)
   const collectionBadge = product.collections[0]?.name ?? 'Rare Collection'
 
-  const goToLogin = () => navigate(`/login?redirect=${location.pathname}`)
+  const buildGuestMeta = (v: VariantDto) => ({
+    productName: product.name,
+    productSlug: product.slug,
+    variantLabel: v.label,
+    sku: v.sku,
+    unitMrp: v.mrp,
+    unitSellingPrice: v.sellingPrice,
+    stockQty: v.stockQty,
+    inStock: !v.soldOut,
+  })
 
   const handleAddToCart = async () => {
     if (!variant) return
-    if (!user) {
-      goToLogin()
-      return
-    }
     setAddToCartError(null)
-    const added = await add(variant.id, 1)
+    const added = user ? await add(variant.id, 1) : await add(variant.id, 1, buildGuestMeta(variant))
     if (!added) setAddToCartError(ADD_TO_CART_ERROR_MESSAGE)
   }
 
   const handleBuyNow = async () => {
     if (!variant) return
-    if (!user) {
-      goToLogin()
-      return
-    }
     setAddToCartError(null)
-    const added = await add(variant.id, 1)
+    const added = user ? await add(variant.id, 1) : await add(variant.id, 1, buildGuestMeta(variant))
     if (!added) {
       setAddToCartError(ADD_TO_CART_ERROR_MESSAGE)
       return
     }
-    navigate('/checkout')
+    navigate(user ? '/checkout' : '/login?redirect=/checkout')
   }
 
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -378,8 +381,8 @@ export function ProductPage() {
             </div>
           </div>
           <div className="order-1 md:order-2 aspect-[4/5] shadow-2xl relative bg-surface-container overflow-hidden">
-            {selectedImage && (
-              <img className="w-full h-full object-cover" src={selectedImage.url} alt={product.name} />
+            {editorialImage && (
+              <img className="w-full h-full object-cover" src={editorialImage.url} alt={product.name} />
             )}
             {product.certificationLabel && (
               <div className="absolute -bottom-10 -left-10 bg-primary-container text-on-primary-container p-10 hidden md:block">
