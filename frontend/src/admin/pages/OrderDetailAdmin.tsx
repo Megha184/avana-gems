@@ -26,6 +26,45 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleString()
 }
 
+function buildWhatsAppInvoiceUrl(order: AdminOrderDetail): string {
+  const digits = order.shipTo.phone.replace(/\D/g, '')
+  const phone = digits.length === 10 ? `91${digits}` : digits
+  const itemsText = order.items
+    .map((item) => `• ${item.productName} (${item.variantLabel}) × ${item.qty} — ${formatInr(item.lineTotal)}`)
+    .join('\n')
+  const addressLines = [
+    order.shipTo.name,
+    order.shipTo.line1,
+    order.shipTo.line2,
+    `${order.shipTo.city}, ${order.shipTo.state} - ${order.shipTo.pincode}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const message = [
+    `*Avana Gems — Order & Invoice Summary*`,
+    ``,
+    `*Order ID:* #${order.id}`,
+    `*Status:* ${order.status}`,
+    `*Payment:* ${order.paymentMode}`,
+    ``,
+    `*Items:*`,
+    itemsText,
+    ``,
+    `*Total:* ${formatInr(order.total)}`,
+    ``,
+    `*Delivery Address:*`,
+    addressLines,
+    ``,
+    `*View Order & Download GST Invoice:*`,
+    `https://avanagems.com/orders/${order.id}`,
+    ``,
+    `Thank you for choosing Avana Gems!`,
+  ].join('\n')
+
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+}
+
 export function OrderDetailAdmin() {
   const { id } = useParams<{ id: string }>()
   const [order, setOrder] = useState<AdminOrderDetail | null>(null)
@@ -135,9 +174,19 @@ export function OrderDetailAdmin() {
 
       <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
         <h2 className="font-headline-md text-headline-md text-primary">Order #{order.id}</h2>
-        <span className="font-label-caps text-label-caps text-primary border border-primary-container px-3 py-1 rounded-full">
-          {order.status}
-        </span>
+        <div className="flex items-center gap-3 flex-wrap">
+          <a
+            href={buildWhatsAppInvoiceUrl(order)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-label-caps text-label-caps px-4 py-1.5 border border-primary text-primary hover:bg-primary hover:text-on-primary transition-colors duration-300 rounded-full"
+          >
+            Send Invoice on WhatsApp
+          </a>
+          <span className="font-label-caps text-label-caps text-primary border border-primary-container px-3 py-1 rounded-full">
+            {order.status}
+          </span>
+        </div>
       </div>
 
       {order.needsManualReview && (
