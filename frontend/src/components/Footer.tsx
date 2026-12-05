@@ -19,9 +19,15 @@ export function Footer() {
             <Link className="text-secondary hover:text-primary transition-colors" to="/philosophy" aria-label="Avana Gems Philosophy">
               <span className="material-symbols-outlined">public</span>
             </Link>
-            <Link className="text-secondary hover:text-primary transition-colors" to="/journal" aria-label="Avana Gems Journal">
+            <a
+              className="text-secondary hover:text-primary transition-colors"
+              href="https://www.instagram.com/avanagems/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Avana Gems on Instagram"
+            >
               <span className="material-symbols-outlined">camera</span>
-            </Link>
+            </a>
           </div>
         </div>
 
@@ -50,6 +56,14 @@ export function Footer() {
           <p className="font-body-md text-body-md text-on-surface-variant">
             Vibrate with us in the digital realm for daily inspiration and crystal rituals.
           </p>
+          <a
+            href="https://www.instagram.com/avanagems/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 font-label-caps text-label-caps text-primary hover:underline underline-offset-4"
+          >
+            Instagram · @avanagems →
+          </a>
         </div>
       </div>
 
