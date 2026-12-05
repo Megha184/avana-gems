@@ -16,22 +16,23 @@ export function Footer() {
             Elevating human vibration through the artistry of earth&apos;s most sacred treasures.
           </p>
           <div className="flex gap-4">
-            <a className="text-secondary hover:text-primary transition-colors" href="#" aria-label="Avana Gems on the web">
+            <Link className="text-secondary hover:text-primary transition-colors" to="/philosophy" aria-label="Avana Gems Philosophy">
               <span className="material-symbols-outlined">public</span>
-            </a>
-            <a className="text-secondary hover:text-primary transition-colors" href="#" aria-label="Avana Gems on social">
+            </Link>
+            <Link className="text-secondary hover:text-primary transition-colors" to="/journal" aria-label="Avana Gems Journal">
               <span className="material-symbols-outlined">camera</span>
-            </a>
+            </Link>
           </div>
         </div>
 
         <div className="space-y-6">
           <h4 className={COLUMN_HEADING_CLASS}>THE SANCTUARY</h4>
           <ul className="space-y-3 font-body-md text-body-md">
-            <li><a className={COLUMN_LINK_CLASS} href="#">Ethics & Sourcing</a></li>
-            <li><a className={COLUMN_LINK_CLASS} href="#">Shipping & Returns</a></li>
-            <li><a className={COLUMN_LINK_CLASS} href="#">Privacy Rituals</a></li>
-            <li><a className={COLUMN_LINK_CLASS} href="#">Contact Sanctuary</a></li>
+            <li><Link className={COLUMN_LINK_CLASS} to="/philosophy">Ethics &amp; Sourcing</Link></li>
+            <li><Link className={COLUMN_LINK_CLASS} to="/shipping-returns">Shipping &amp; Returns</Link></li>
+            <li><Link className={COLUMN_LINK_CLASS} to="/privacy">Privacy Policy</Link></li>
+            <li><Link className={COLUMN_LINK_CLASS} to="/terms">Terms &amp; Conditions</Link></li>
+            <li><Link className={COLUMN_LINK_CLASS} to="/contact">Contact Us</Link></li>
           </ul>
         </div>
 

@@ -21,11 +21,14 @@ describe('Footer', () => {
     expect(screen.getByText('AVANA GEMS')).toBeInTheDocument()
   })
 
-  it('renders The Sanctuary column with an Ethics & Sourcing link', () => {
+  it('renders The Sanctuary column with real policy and info links', () => {
     renderFooter()
     expect(screen.getByText('THE SANCTUARY')).toBeInTheDocument()
-    const ethicsLink = screen.getByRole('link', { name: 'Ethics & Sourcing' })
-    expect(ethicsLink).toHaveAttribute('href', '#')
+    expect(screen.getByRole('link', { name: 'Ethics & Sourcing' })).toHaveAttribute('href', '/philosophy')
+    expect(screen.getByRole('link', { name: 'Shipping & Returns' })).toHaveAttribute('href', '/shipping-returns')
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('link', { name: 'Terms & Conditions' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: 'Contact Us' })).toHaveAttribute('href', '/contact')
   })
 
   it('renders a Collections link to /shop', () => {

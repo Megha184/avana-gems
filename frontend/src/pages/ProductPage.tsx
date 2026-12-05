@@ -45,6 +45,8 @@ export function ProductPage() {
   const [selectedSku, setSelectedSku] = useState<string | null>(null)
   const [selectedImageIndex, setSelectedImageIndex] = useState(0)
   const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [reloadNonce, setReloadNonce] = useState(0)
   const [reviews, setReviews] = useState<ReviewDto[] | null>(null)
   const [reviewableItem, setReviewableItem] = useState<ReviewableItemDto | null>(null)
   const [reviewRating, setReviewRating] = useState(MAX_RATING)
@@ -59,6 +61,7 @@ export function ProductPage() {
     let cancelled = false
     setProduct(null)
     setNotFound(false)
+    setLoadError(false)
     setReviews(null)
     setReviewableItem(null)
     getProduct(slug)
@@ -73,11 +76,12 @@ export function ProductPage() {
       .catch((e: { status?: number }) => {
         if (cancelled) return
         if (e.status === 404) setNotFound(true)
+        else setLoadError(true)
       })
     return () => {
       cancelled = true
     }
-  }, [slug])
+  }, [slug, reloadNonce])
 
   const refreshReviews = (targetSlug: string) => {
     // Reviews are a nice-to-have on this page — never block rendering the
@@ -112,6 +116,22 @@ export function ProductPage() {
   }, [user, product?.id])
 
   if (notFound) return <p className="error">Product not found.</p>
+  if (loadError)
+    return (
+      <div className="max-w-md mx-auto px-margin-mobile md:px-margin-desktop py-section-gap text-center">
+        <span className="material-symbols-outlined text-primary text-[40px] mb-4">error</span>
+        <p role="alert" className="error font-body-lg text-body-lg text-on-surface-variant mb-6">
+          We couldn't load this piece right now. Please try again.
+        </p>
+        <button
+          type="button"
+          className="bg-primary text-on-primary py-3 px-8 font-label-caps tracking-widest hover:bg-primary/90 transition-all duration-300"
+          onClick={() => setReloadNonce((n) => n + 1)}
+        >
+          Try again
+        </button>
+      </div>
+    )
   if (!product) return <p>Loading…</p>
 
   const variant: VariantDto | undefined =
@@ -308,7 +328,7 @@ export function ProductPage() {
               disabled={!variant || variant.soldOut}
               onClick={handleAddToCart}
             >
-              Add to Ritual
+              Add to Ritual <span className="opacity-70 font-normal normal-case tracking-normal">(Add to Cart)</span>
             </button>
             <button
               type="button"
@@ -317,7 +337,7 @@ export function ProductPage() {
               onClick={handleBuyNow}
             >
               <span className="material-symbols-outlined">auto_awesome</span>
-              Set Your Intention
+              Set Your Intention <span className="opacity-70 font-normal normal-case tracking-normal">(Buy Now)</span>
             </button>
           </div>
 

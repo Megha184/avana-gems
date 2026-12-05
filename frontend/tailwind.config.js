@@ -4,24 +4,49 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      // Brand palette only. The former Material-3 token dump (purple `tertiary`,
+      // unused *-fixed / surface-variant / inverse-primary levels) was pruned — every
+      // token below is referenced in the codebase.
       colors: {
-        error: '#ba1a1a', 'surface-tint': '#735c00', 'on-tertiary-container': '#6706ab',
-        'primary-fixed-dim': '#e9c349', 'primary-fixed': '#ffe088', 'on-error-container': '#93000a',
-        'surface-bright': '#fcf9f8', 'secondary-fixed-dim': '#c6c6c7', 'on-secondary-fixed': '#1a1c1c',
-        secondary: '#5d5f5f', 'on-tertiary': '#ffffff', 'tertiary-fixed-dim': '#dfb7ff',
-        'on-surface-variant': '#4d4635', 'on-primary-fixed': '#241a00', 'primary-container': '#d4af37',
-        'cream-bg': '#FDFCF9', 'surface-container-lowest': '#ffffff', tertiary: '#8333c6',
-        'surface-container-highest': '#e4e2e1', 'surface-container': '#f0eded', 'secondary-container': '#dfe0e0',
-        'on-tertiary-fixed': '#2d004f', 'tertiary-fixed': '#f1daff', primary: '#735c00',
-        'on-primary-fixed-variant': '#574500', 'on-tertiary-fixed-variant': '#690bac', 'on-background': '#1b1c1c',
-        'on-primary-container': '#554300', 'pearl-white': '#FFFFFF', 'on-secondary-container': '#616363',
-        'emerald-accent': '#50C878', 'surface-variant': '#e4e2e1', 'on-secondary-fixed-variant': '#454747',
-        'on-surface': '#1b1c1c', 'error-container': '#ffdad6', 'outline-variant': '#d0c5af',
-        'on-secondary': '#ffffff', surface: '#fcf9f8', background: '#fcf9f8', 'inverse-surface': '#303030',
-        outline: '#7f7663', 'inverse-on-surface': '#f3f0ef', 'on-error': '#ffffff',
-        'surface-container-low': '#f6f3f2', 'surface-dim': '#dcd9d9', 'secondary-fixed': '#e2e2e2',
-        'on-primary': '#ffffff', 'tertiary-container': '#d29dff', 'inverse-primary': '#e9c349',
+        // Brand core
+        primary: '#735c00',              // olive-gold (headings, CTAs, accents)
+        'primary-container': '#d4af37',  // brand gold
+        'primary-fixed': '#ffe088',      // light gold highlight
+        'on-primary': '#ffffff',
+        'on-primary-container': '#554300',
+        'emerald-accent': '#50C878',
+
+        // Neutrals / surfaces
+        background: '#fcf9f8',
+        surface: '#fcf9f8',
+        'cream-bg': '#FDFCF9',
+        'pearl-white': '#FFFFFF',
+        'surface-container-lowest': '#ffffff',
+        'surface-container-low': '#f6f3f2',
+        'surface-container': '#f0eded',
         'surface-container-high': '#eae7e7',
+        'surface-container-highest': '#e4e2e1',
+
+        // Text
+        'on-background': '#1b1c1c',
+        'on-surface': '#1b1c1c',
+        'on-surface-variant': '#4d4635',
+        secondary: '#5d5f5f',
+        'on-secondary': '#ffffff',
+
+        // Lines
+        outline: '#7f7663',
+        'outline-variant': '#d0c5af',
+
+        // Inverse (dark sections)
+        'inverse-surface': '#303030',
+        'inverse-on-surface': '#f3f0ef',
+
+        // Feedback
+        error: '#ba1a1a',
+        'error-container': '#ffdad6',
+        'on-error': '#ffffff',
+        'on-error-container': '#93000a',
       },
       borderRadius: { DEFAULT: '0.125rem', lg: '0.25rem', xl: '0.5rem', full: '0.75rem' },
       spacing: { 'section-gap': '120px', unit: '8px', gutter: '24px', 'margin-desktop': '64px', 'margin-mobile': '16px' },

@@ -28,11 +28,12 @@ public class CatalogController {
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(defaultValue = "false") boolean inStock,
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "newest") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size) {
         return catalog.listProducts(
-                new ProductQuery(collection, minPrice, maxPrice, inStock, sort, page, size));
+                new ProductQuery(collection, minPrice, maxPrice, inStock, q, sort, page, size));
     }
 
     @GetMapping("/api/products/{slug}")

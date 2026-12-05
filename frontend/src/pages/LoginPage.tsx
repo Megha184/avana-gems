@@ -1,16 +1,19 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { ApiClientError } from '../api/client'
 
+const SHOW_DEMO_LOGIN = import.meta.env.DEV
 const DEMO_EMAIL = 'demo@avanagems.com'
 const DEMO_PASSWORD = 'avana123'
 
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState(DEMO_EMAIL)
-  const [password, setPassword] = useState(DEMO_PASSWORD)
+  const [searchParams] = useSearchParams()
+  const redirect = searchParams.get('redirect')
+  const [email, setEmail] = useState(SHOW_DEMO_LOGIN ? DEMO_EMAIL : '')
+  const [password, setPassword] = useState(SHOW_DEMO_LOGIN ? DEMO_PASSWORD : '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -20,7 +23,10 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await login(email, password)
-      navigate('/')
+      // Only follow same-origin paths; reject protocol-relative targets like //evil.com.
+      const safe =
+        redirect && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
+      navigate(safe)
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Something went wrong')
     } finally {
@@ -76,22 +82,24 @@ export function LoginPage() {
             Enter your details to continue your ritual.
           </p>
 
-          {/* Demo credentials helper */}
-          <div className="mt-6 rounded-xl border border-primary-container/50 bg-primary-fixed/30 p-4">
-            <p className="font-label-caps text-label-caps text-on-primary-container">Demo login</p>
-            <p className="mt-1 font-body-md text-sm text-on-surface-variant">
-              Email <span className="font-semibold text-on-surface">{DEMO_EMAIL}</span>
-              <br />
-              Password <span className="font-semibold text-on-surface">{DEMO_PASSWORD}</span>
-            </p>
-            <button
-              type="button"
-              onClick={fillDemo}
-              className="mt-2 font-label-caps text-label-caps text-primary underline underline-offset-4 hover:opacity-70"
-            >
-              Fill demo credentials
-            </button>
-          </div>
+          {/* Demo credentials helper (dev only) */}
+          {SHOW_DEMO_LOGIN && (
+            <div className="mt-6 rounded-xl border border-primary-container/50 bg-primary-fixed/30 p-4">
+              <p className="font-label-caps text-label-caps text-on-primary-container">Demo login</p>
+              <p className="mt-1 font-body-md text-sm text-on-surface-variant">
+                Email <span className="font-semibold text-on-surface">{DEMO_EMAIL}</span>
+                <br />
+                Password <span className="font-semibold text-on-surface">{DEMO_PASSWORD}</span>
+              </p>
+              <button
+                type="button"
+                onClick={fillDemo}
+                className="mt-2 font-label-caps text-label-caps text-primary underline underline-offset-4 hover:opacity-70"
+              >
+                Fill demo credentials
+              </button>
+            </div>
+          )}
 
           <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-5">
             <label className="flex flex-col gap-2">

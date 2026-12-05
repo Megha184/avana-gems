@@ -52,6 +52,8 @@ export interface AdminOrderDetail {
   customerEmail: string
   trackingRef: string | null
   courier: string | null
+  needsManualReview: boolean
+  needsManualReviewReason: string | null
   createdAt: string
   /** Legal transitions from the current status; empty for terminal statuses. */
   nextTransitions: OrderStatus[]

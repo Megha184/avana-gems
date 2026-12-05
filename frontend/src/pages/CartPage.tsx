@@ -2,6 +2,16 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../cart/CartContext'
 import { formatInr } from '../lib/format'
 
+// Neutral on-brand placeholder shown if a product thumbnail fails to load.
+const PLACEHOLDER_IMAGE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="96" viewBox="0 0 80 96">' +
+      '<rect width="80" height="96" fill="#efe9df"/>' +
+      '<path d="M40 34l14 20H26z" fill="none" stroke="#b7ab97" stroke-width="2"/>' +
+      '</svg>',
+  )
+
 export function CartPage() {
   const { cart, update, remove } = useCart()
   const navigate = useNavigate()
@@ -29,12 +39,26 @@ export function CartPage() {
             key={item.variantId}
             className="cart-item flex flex-col sm:flex-row sm:items-center gap-4 py-6"
           >
-            <img
-              src={`/products/${item.productSlug}.jpg`}
-              alt={item.productName}
-              className="w-20 h-24 object-cover rounded-lg bg-surface-container-low shrink-0"
-              loading="lazy"
-            />
+            <Link
+              to={`/products/${item.productSlug}`}
+              className="shrink-0"
+              aria-label={`View ${item.productName}`}
+            >
+              <img
+                src={`/products/${item.productSlug}.jpg`}
+                alt={item.productName}
+                className="w-20 h-24 object-cover rounded-lg bg-surface-container-low"
+                loading="lazy"
+                onError={(e) => {
+                  // Degrade gracefully when the product image is missing:
+                  // swap in a neutral on-brand placeholder instead of a broken icon.
+                  const img = e.currentTarget
+                  if (img.dataset.fallback === 'true') return
+                  img.dataset.fallback = 'true'
+                  img.src = PLACEHOLDER_IMAGE
+                }}
+              />
+            </Link>
             <div className="cart-item-info flex-1 min-w-0">
               <Link
                 to={`/products/${item.productSlug}`}

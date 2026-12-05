@@ -39,6 +39,11 @@ export interface FaqPayload {
   answer: string
 }
 
+/** RICH_TEXT payload; backend sanitizes the HTML before publishing. */
+export interface FounderPayload {
+  html: string
+}
+
 /** Active blocks grouped by type; types with no active blocks are absent. */
 export type PublishedContent = Partial<Record<ContentBlockType, ContentBlockDto[]>>
 

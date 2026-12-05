@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   listCollections,
@@ -6,36 +6,30 @@ import {
   type CollectionDto,
   type ProductSummary,
 } from '../api/catalog'
+import { listBlogPosts, type BlogPostSummary } from '../api/blog'
 import {
   getPublishedContent,
+  type FounderPayload,
   type PublishedContent,
   type TestimonialPayload,
 } from '../api/content'
+import { FounderCarousel } from '../components/FounderCarousel'
+import { QuizTeaser } from '../components/QuizTeaser'
 import { formatInr, hasDiscount } from '../lib/format'
-
-const BLOG_POSTS = [
-  {
-    category: 'MINDFULNESS',
-    title: 'Understanding Amethyst',
-    excerpt: 'Dive into the calming resonance of the stone of spirit...',
-  },
-  {
-    category: 'INTENTION',
-    title: 'The Power of Intention',
-    excerpt: 'How to charge your jewelry with your personal goals...',
-  },
-  {
-    category: 'WISDOM',
-    title: 'A Guide to Rare Stones',
-    excerpt: "Exploring the world's most high-vibration treasures...",
-  },
-]
 
 export function HomePage() {
   const [collections, setCollections] = useState<CollectionDto[]>([])
   const [bestSellers, setBestSellers] = useState<ProductSummary[]>([])
+  const [whatsNew, setWhatsNew] = useState<ProductSummary[]>([])
+  const [blogPosts, setBlogPosts] = useState<BlogPostSummary[]>([])
   const [content, setContent] = useState<PublishedContent>({})
   const [testimonialIndex, setTestimonialIndex] = useState(0)
+  const whatsNewRef = useRef<HTMLDivElement>(null)
+
+  const scrollWhatsNew = (direction: 1 | -1) => {
+    const el = whatsNewRef.current
+    if (el) el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: 'smooth' })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -64,6 +58,22 @@ export function HomePage() {
         // Leave best sellers empty if the fetch fails.
       })
 
+    listBlogPosts({ size: 3 })
+      .then((p) => {
+        if (!cancelled) setBlogPosts(p.content)
+      })
+      .catch(() => {
+        // Omit the journal rail if the fetch fails.
+      })
+
+    listProducts({ sort: 'newest', size: 8 })
+      .then((p) => {
+        if (!cancelled) setWhatsNew(p.content)
+      })
+      .catch(() => {
+        // Omit the What's New section when the fetch fails.
+      })
+
     return () => {
       cancelled = true
     }
@@ -75,6 +85,10 @@ export function HomePage() {
 
   const testimonials = (content.TESTIMONIAL ?? []).map((block) => block.payload as TestimonialPayload)
   const testimonial = testimonials[Math.min(testimonialIndex, testimonials.length - 1)]
+
+  // Meet the Founder: prefer a published RICH_TEXT block, else a static fallback.
+  const founderBlock = (content.RICH_TEXT ?? []).find((block) => block.blockKey === 'home.founder')
+  const founderHtml = founderBlock ? (founderBlock.payload as FounderPayload).html : undefined
 
   return (
     <div className="bg-cream-bg">
@@ -102,6 +116,112 @@ export function HomePage() {
               className="px-10 py-4 border border-primary text-primary font-label-caps text-label-caps hover:bg-primary hover:text-on-primary transition-all duration-500 tracking-widest active:scale-95"
             >
               OUR PHILOSOPHY
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Gemstone quiz teaser — soft top-of-funnel entry (links to the full /quiz page) */}
+      <QuizTeaser />
+
+      {/* What's New: latest arrivals, sourced from newest-sorted products */}
+      {whatsNew.length > 0 && (
+        <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-cream-bg">
+          <div className="max-w-7xl mx-auto mb-16 text-center">
+            <span className="font-label-caps text-label-caps text-primary tracking-widest">JUST ARRIVED</span>
+            <h2 className="font-display-lg text-display-lg text-on-surface mt-4">What&apos;s New</h2>
+            <div className="w-24 h-px bg-primary mx-auto mt-6" />
+          </div>
+          <div className="max-w-7xl mx-auto relative">
+            {/* Slide arrows (desktop) */}
+            <button
+              type="button"
+              onClick={() => scrollWhatsNew(-1)}
+              aria-label="Previous"
+              className="hidden md:flex absolute -left-4 top-1/3 z-10 w-10 h-10 items-center justify-center rounded-full bg-white shadow-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
+            >
+              <span className="material-symbols-outlined">chevron_left</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollWhatsNew(1)}
+              aria-label="Next"
+              className="hidden md:flex absolute -right-4 top-1/3 z-10 w-10 h-10 items-center justify-center rounded-full bg-white shadow-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
+            >
+              <span className="material-symbols-outlined">chevron_right</span>
+            </button>
+
+            {/* Single-row, horizontally scrollable rail with snap */}
+            <div
+              ref={whatsNewRef}
+              className="flex gap-gutter overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {whatsNew.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/products/${item.slug}`}
+                  className="group block space-y-4 snap-start shrink-0 w-[78%] sm:w-[45%] md:w-[23%]"
+                >
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-container-low">
+                    {item.imageUrl && (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.name}
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="font-headline-md text-headline-md text-on-surface">{item.name}</h3>
+                    <div className="flex items-center gap-3">
+                      <span className="text-body-lg font-body-lg text-primary">{formatInr(item.sellingPrice)}</span>
+                      {hasDiscount(item.discountPercent) && (
+                        <span className="text-secondary line-through opacity-50">{formatInr(item.mrp)}</span>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Meet the Founder: RICH_TEXT block when published, else a static fallback */}
+      <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white overflow-hidden">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16">
+          <FounderCarousel />
+          <div className="w-full md:w-1/2 space-y-8">
+            <div className="space-y-4">
+              <span className="font-label-caps text-label-caps text-primary tracking-[0.3em]">OUR ORIGIN</span>
+              <h2 className="font-display-lg text-display-lg text-on-surface">Meet the Founder</h2>
+            </div>
+            {founderHtml ? (
+              <div
+                className="space-y-6 text-secondary font-body-lg text-body-lg leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: founderHtml }}
+              />
+            ) : (
+              <div className="space-y-6 text-secondary font-body-lg text-body-lg leading-relaxed">
+                <p>
+                  Avana Gems began with a single, stubborn conviction: that the stones we wear should be chosen
+                  with the same care we bring to the intentions we set. What started as a personal search for
+                  meaningful, ethically sourced gemstones grew into a studio devoted to craftsmanship, provenance,
+                  and energy.
+                </p>
+                <p>
+                  Every collection carries that founding spirit &mdash; a belief that beauty and purpose belong
+                  together, and that the right piece can quietly change how you move through your day.
+                </p>
+              </div>
+            )}
+            <Link
+              to="/journey"
+              className="inline-flex items-center gap-4 text-primary font-label-caps text-label-caps tracking-widest group"
+            >
+              Learn Her Story
+              <span className="w-8 h-px bg-primary group-hover:w-12 transition-all duration-300" />
             </Link>
           </div>
         </div>
@@ -224,37 +344,46 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Gems & Soul blog rail: static/decorative */}
-      <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-surface-container-low">
-        <div className="max-w-7xl mx-auto flex justify-between items-end mb-16">
-          <div className="space-y-4">
-            <span className="font-label-caps text-label-caps text-primary tracking-widest">ENLIGHTENMENT</span>
-            <h2 className="font-display-lg text-display-lg text-on-surface">Gems &amp; Soul</h2>
-          </div>
-          <span className="font-label-caps text-label-caps text-secondary border-b border-secondary/20 pb-1 hidden md:block">
-            EXPLORE THE JOURNAL
-          </span>
-        </div>
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-gutter">
-          {BLOG_POSTS.map((post, i) => (
-            <div key={post.title} className="group cursor-pointer">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-lg mb-6 bg-surface-container-high">
-                <img
-                  src={`/scenes/blog-${i + 1}.jpg`}
-                  alt={post.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  loading="lazy"
-                />
-                <div className="absolute top-4 left-4 glass-effect px-3 py-1 rounded-full text-[10px] font-label-caps text-on-surface">
-                  {post.category}
-                </div>
-              </div>
-              <h3 className="font-headline-md text-headline-md mb-2">{post.title}</h3>
-              <p className="text-secondary font-body-md line-clamp-2">{post.excerpt}</p>
+      {/* Gems & Soul blog rail */}
+      {blogPosts.length > 0 && (
+        <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-surface-container-low">
+          <div className="max-w-7xl mx-auto flex justify-between items-end mb-16">
+            <div className="space-y-4">
+              <span className="font-label-caps text-label-caps text-primary tracking-widest">ENLIGHTENMENT</span>
+              <h2 className="font-display-lg text-display-lg text-on-surface">Gems &amp; Soul</h2>
             </div>
-          ))}
-        </div>
-      </section>
+            <Link
+              to="/journal"
+              className="font-label-caps text-label-caps text-secondary hover:text-primary border-b border-secondary/20 hover:border-primary pb-1 hidden md:block transition-colors duration-300"
+            >
+              EXPLORE THE JOURNAL
+            </Link>
+          </div>
+          <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-gutter">
+            {blogPosts.map((post) => (
+              <Link key={post.id} to={`/journal/${post.slug}`} className="group block">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-lg mb-6 bg-surface-container-high">
+                  {post.coverImageUrl && (
+                    <img
+                      src={post.coverImageUrl}
+                      alt={post.title}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="absolute top-4 left-4 glass-effect px-3 py-1 rounded-full text-[10px] font-label-caps text-on-surface">
+                    {post.category}
+                  </div>
+                </div>
+                <h3 className="font-headline-md text-headline-md mb-2 group-hover:text-primary transition-colors">
+                  {post.title}
+                </h3>
+                <p className="text-secondary font-body-md line-clamp-2">{post.excerpt}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Soulstars testimonial: from published content blocks */}
       {testimonial && (
