@@ -200,6 +200,63 @@ public class ReportService {
                 rangeStart(from), rangeEnd(to));
     }
 
+    /** Visitor & page-view analytics over {@code [from, to]} plus today's total views (UTC). */
+    @Transactional(readOnly = true)
+    public VisitorStats visitorStats(LocalDate from, LocalDate to) {
+        OffsetDateTime start = rangeStart(from);
+        OffsetDateTime end = rangeEnd(to);
+        OffsetDateTime todayStart = LocalDate.now(ZoneOffset.UTC).atStartOfDay().atOffset(ZoneOffset.UTC);
+
+        String summarySql = """
+                SELECT COUNT(*)                                            AS total_views,
+                       COUNT(DISTINCT visitor_id)                          AS unique_visitors,
+                       COUNT(*) FILTER (WHERE created_at >= ?)             AS today_views
+                FROM page_views
+                WHERE created_at >= ? AND created_at < ?
+                """;
+        var summary = jdbc.queryForObject(summarySql, (rs, rowNum) -> new long[] {
+                rs.getLong("total_views"),
+                rs.getLong("unique_visitors"),
+                rs.getLong("today_views")
+        }, todayStart, start, end);
+
+        String topPagesSql = """
+                SELECT path, COUNT(*) AS views
+                FROM page_views
+                WHERE created_at >= ? AND created_at < ?
+                GROUP BY path
+                ORDER BY views DESC, path ASC
+                LIMIT 10
+                """;
+        List<VisitorStats.TopPage> topPages = jdbc.query(
+                topPagesSql,
+                (rs, rowNum) -> new VisitorStats.TopPage(rs.getString("path"), rs.getLong("views")),
+                start, end);
+
+        long[] counts = summary == null ? new long[] {0, 0, 0} : summary;
+        return new VisitorStats(counts[0], counts[1], counts[2], topPages);
+    }
+
+    /** Active product variants at or below the low-stock threshold (default 5). */
+    @Transactional(readOnly = true)
+    public List<LowStockItem> lowStock(int threshold) {
+        String sql = """
+                SELECT p.id AS product_id, p.name AS product_name, p.slug AS product_slug,
+                       v.sku, v.label AS variant_label, v.stock_qty
+                FROM product_variants v
+                JOIN products p ON p.id = v.product_id
+                WHERE p.active = TRUE AND v.stock_qty <= ?
+                ORDER BY v.stock_qty ASC, p.name ASC
+                """;
+        return jdbc.query(sql, (rs, rowNum) -> new LowStockItem(
+                rs.getLong("product_id"),
+                rs.getString("product_name"),
+                rs.getString("product_slug"),
+                rs.getString("sku"),
+                rs.getString("variant_label"),
+                rs.getInt("stock_qty")), threshold);
+    }
+
     /** Inclusive range start: 00:00 UTC on {@code from}, bound as timestamptz. */
     private static OffsetDateTime rangeStart(LocalDate from) {
         return from.atStartOfDay().atOffset(ZoneOffset.UTC);

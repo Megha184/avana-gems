@@ -26,6 +26,7 @@ interface FormState {
   validFrom: string
   validTo: string
   usageLimit: string
+  onePerCustomer: boolean
 }
 
 const EMPTY_FORM: FormState = {
@@ -36,6 +37,7 @@ const EMPTY_FORM: FormState = {
   validFrom: '',
   validTo: '',
   usageLimit: '',
+  onePerCustomer: false,
 }
 
 const CODE_PATTERN = /^[A-Za-z0-9_-]{3,40}$/
@@ -73,7 +75,7 @@ function validate(form: FormState): FieldErrors {
 }
 
 function toWriteRequest(form: FormState): CouponWriteRequest {
-  return {
+  const req: CouponWriteRequest = {
     code: form.code.trim(),
     type: form.type,
     value: Number(form.value),
@@ -82,6 +84,23 @@ function toWriteRequest(form: FormState): CouponWriteRequest {
     validTo: form.validTo ? new Date(form.validTo).toISOString() : null,
     usageLimit: form.usageLimit.trim() === '' ? null : Number(form.usageLimit),
   }
+  if (form.onePerCustomer) {
+    req.perUserLimit = 1
+  }
+  return req
+}
+
+function getCouponStatus(coupon: CouponDto): { label: string; className: string } {
+  if (!coupon.active) {
+    return { label: 'Inactive', className: 'bg-outline-variant/20 text-secondary' }
+  }
+  if (coupon.validTo && new Date(coupon.validTo).getTime() < Date.now()) {
+    return { label: 'Expired', className: 'bg-error/10 text-error' }
+  }
+  if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
+    return { label: 'Limit Reached', className: 'bg-error/10 text-error' }
+  }
+  return { label: 'Active', className: 'bg-primary/10 text-primary' }
 }
 
 /** ISO timestamp → value for a datetime-local input (local time, minutes precision). */
@@ -150,6 +169,7 @@ export function CouponsAdmin() {
       validFrom: isoToLocalInput(coupon.validFrom),
       validTo: isoToLocalInput(coupon.validTo),
       usageLimit: coupon.usageLimit === null ? '' : String(coupon.usageLimit),
+      onePerCustomer: (coupon.perUserLimit ?? null) === 1,
     })
   }
 
@@ -303,13 +323,45 @@ export function CouponsAdmin() {
               type="number"
               min="0"
               step="1"
+              placeholder="e.g. 10 or 15 (blank = unlimited)"
               className={INPUT_CLASS}
               value={form.usageLimit}
               onChange={(e) => setField('usageLimit')(e.target.value)}
               aria-invalid={fieldErrors.usageLimit ? true : undefined}
               aria-describedby={fieldErrors.usageLimit ? 'coupon-usageLimit-error' : undefined}
             />
+            <div className="flex flex-wrap gap-2 mt-2">
+              {[
+                { label: '10 uses', value: '10' },
+                { label: '15 uses', value: '15' },
+                { label: '25 uses', value: '25' },
+                { label: 'Unlimited', value: '' },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setField('usageLimit')(preset.value)}
+                  className="text-xs px-2.5 py-1 border border-outline-variant/40 text-secondary hover:border-primary hover:text-primary transition-colors"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
             {fieldError('usageLimit')}
+          </div>
+          <div className="flex items-center pt-4">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                id="coupon-one-per-customer"
+                type="checkbox"
+                checked={form.onePerCustomer}
+                onChange={(e) => setForm((prev) => ({ ...prev, onePerCustomer: e.target.checked }))}
+                className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary"
+              />
+              <span className="text-sm text-primary">
+                One use per customer <span className="text-secondary">(1 order per user)</span>
+              </span>
+            </label>
           </div>
         </div>
 
@@ -364,9 +416,11 @@ export function CouponsAdmin() {
               </tr>
             </thead>
             <tbody>
-              {coupons.map((coupon) => (
+              {coupons.map((coupon) => {
+                const status = getCouponStatus(coupon)
+                return (
                 <tr key={coupon.id}>
-                  <td className={TD_CLASS}>{coupon.code}</td>
+                  <td className={`${TD_CLASS} font-semibold`}>{coupon.code}</td>
                   <td className={TD_CLASS}>{coupon.type}</td>
                   <td className={TD_CLASS}>
                     {coupon.type === 'PERCENT' ? `${coupon.value}%` : `₹${coupon.value}`}
@@ -375,10 +429,21 @@ export function CouponsAdmin() {
                   <td className={TD_CLASS}>{formatDate(coupon.validFrom)}</td>
                   <td className={TD_CLASS}>{formatDate(coupon.validTo)}</td>
                   <td className={TD_CLASS}>
-                    {coupon.usedCount}
-                    {coupon.usageLimit !== null ? ` / ${coupon.usageLimit}` : ''}
+                    <div>
+                      {coupon.usedCount}
+                      {coupon.usageLimit !== null ? ` / ${coupon.usageLimit}` : ' / ∞'}
+                    </div>
+                    {coupon.perUserLimit != null && (
+                      <span className="inline-block mt-1 text-[11px] px-2 py-0.5 bg-surface-container-low text-secondary rounded">
+                        {coupon.perUserLimit} / customer
+                      </span>
+                    )}
                   </td>
-                  <td className={TD_CLASS}>{coupon.active ? 'Active' : 'Inactive'}</td>
+                  <td className={TD_CLASS}>
+                    <span className={`inline-block text-xs px-2.5 py-0.5 rounded-full font-medium ${status.className}`}>
+                      {status.label}
+                    </span>
+                  </td>
                   <td className={TD_CLASS}>
                     <div className="flex gap-3">
                       <button
@@ -400,7 +465,8 @@ export function CouponsAdmin() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>

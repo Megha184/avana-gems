@@ -86,6 +86,23 @@ public class ReportController {
         return service.codVsPrepaid(fromDate, toDate);
     }
 
+    /** Website visitor & page-view stats in [from, to]. */
+    @GetMapping("/visitors")
+    public VisitorStats visitors(
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        LocalDate fromDate = parseDate("from", from);
+        LocalDate toDate = parseDate("to", to);
+        requireOrderedRange(fromDate, toDate);
+        return service.visitorStats(fromDate, toDate);
+    }
+
+    /** Active product variants with low stock (<= 5 units). */
+    @GetMapping("/low-stock")
+    public List<LowStockItem> lowStock() {
+        return service.lowStock(5);
+    }
+
     /** Parses a required ISO-8601 date (yyyy-MM-dd); missing or malformed → 400. */
     private static LocalDate parseDate(String name, String value) {
         if (value == null || value.isBlank()) {

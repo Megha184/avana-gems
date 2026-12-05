@@ -1,4 +1,6 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { trackPageView } from './api/analytics'
 import { AuthProvider } from './auth/AuthContext'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { CartProvider } from './cart/CartContext'
@@ -36,12 +38,21 @@ import { ContentBlocksEditor } from './admin/pages/ContentBlocksEditor'
 import { ReportsDashboard } from './admin/pages/ReportsDashboard'
 import './components/catalog.css'
 
+function PageViewTracker() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    trackPageView(pathname)
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
           <ScrollToTop />
+          <PageViewTracker />
           <StoreHeader />
           <main className="store-main pt-24">
             <Routes>

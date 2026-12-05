@@ -20,5 +20,6 @@ public record CouponWriteRequest(
         BigDecimal minOrder,
         Instant validFrom,
         Instant validTo,
-        Integer usageLimit) {
+        Integer usageLimit,
+        Integer perUserLimit) {
 }
