@@ -134,7 +134,7 @@ public class OrderService {
         // At most one coupon per quote; evaluated without redeeming (used_count untouched)
         // and without the exhaustion gate — a quote still shows the discount for an
         // exhausted coupon (Requirement 3.10); only placement blocks with COUPON_EXHAUSTED.
-        CouponApplication coupon = evaluateCoupon(couponCode, lines, false);
+        CouponApplication coupon = evaluateCoupon(userId, couponCode, lines, false);
         PriceBreakdown breakdown = pricingService.quote(lines, mode, coupon);
         List<CartItemDto> items = CartService.toDto(cart).items();
         return new CheckoutQuoteDto(items, breakdown);
@@ -284,7 +284,7 @@ public class OrderService {
                     line.qty(),
                     line.variant().getProduct().getTaxCategory()));
         }
-        CouponApplication coupon = evaluateCoupon(couponCode, lines, true);
+        CouponApplication coupon = evaluateCoupon(userId, couponCode, lines, true);
         PriceBreakdown breakdown = pricingService.quote(lines, mode, coupon);
 
         if (cod) {
@@ -395,7 +395,7 @@ public class OrderService {
      *                     enforced), {@code false} for the quote path (Requirement 3.10:
      *                     the discount is still computed for an exhausted coupon)
      */
-    private CouponApplication evaluateCoupon(String couponCode, List<PricedLine> lines, boolean forPlacement) {
+    private CouponApplication evaluateCoupon(Long userId, String couponCode, List<PricedLine> lines, boolean forPlacement) {
         if (couponCode == null || couponCode.isBlank()) {
             return null;
         }
@@ -406,9 +406,16 @@ public class OrderService {
                     .setScale(2, RoundingMode.HALF_UP));
         }
         BigDecimal normalizedSubtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
-        return forPlacement
+        CouponApplication app = forPlacement
                 ? couponService.evaluate(couponCode, normalizedSubtotal)
                 : couponService.evaluateForQuote(couponCode, normalizedSubtotal);
+        Integer perUserLimit = app.coupon().getPerUserLimit();
+        if (userId != null && perUserLimit != null
+                && orderRepository.countCouponUsesByUser(userId, app.coupon().getId()) >= perUserLimit) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "COUPON_USER_LIMIT_REACHED",
+                    "You have already used this coupon the maximum number of times");
+        }
+        return app;
     }
 
     @Transactional(readOnly = true)

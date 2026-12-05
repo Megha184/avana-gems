@@ -14,6 +14,7 @@ public record CouponDto(
         Instant validFrom,
         Instant validTo,
         Integer usageLimit,
+        Integer perUserLimit,
         int usedCount,
         boolean active,
         Instant createdAt) {

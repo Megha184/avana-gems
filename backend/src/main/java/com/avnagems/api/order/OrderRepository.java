@@ -24,4 +24,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Page<Order> findForAdmin(@Param("status") OrderStatus status,
                               @Param("paymentMode") PaymentMode paymentMode,
                               Pageable pageable);
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.userId = :userId AND o.couponId = :couponId "
+            + "AND o.status NOT IN (com.avnagems.api.order.OrderStatus.CANCELLED, "
+            + "com.avnagems.api.order.OrderStatus.PAYMENT_FAILED, "
+            + "com.avnagems.api.order.OrderStatus.EXPIRED)")
+    long countCouponUsesByUser(@Param("userId") Long userId, @Param("couponId") Long couponId);
 }

@@ -223,6 +223,9 @@ public class CouponService {
         if (req.usageLimit() != null && req.usageLimit() < 0) {
             throw writeInvalid("usage_limit must be non-negative when provided");
         }
+        if (req.perUserLimit() != null && req.perUserLimit() < 1) {
+            throw writeInvalid("per_user_limit must be at least 1 when provided");
+        }
         if (req.validFrom() != null && req.validTo() != null
                 && req.validFrom().isAfter(req.validTo())) {
             throw writeInvalid("valid_from must not be later than valid_to");
@@ -240,13 +243,14 @@ public class CouponService {
         coupon.setValidFrom(req.validFrom());
         coupon.setValidTo(req.validTo());
         coupon.setUsageLimit(req.usageLimit());
+        coupon.setPerUserLimit(req.perUserLimit());
     }
 
     static CouponDto toDto(Coupon c) {
         return new CouponDto(
                 c.getId(), c.getCode(), c.getType(), c.getValue(), c.getMinOrder(),
-                c.getValidFrom(), c.getValidTo(), c.getUsageLimit(), c.getUsedCount(),
-                c.isActive(), c.getCreatedAt());
+                c.getValidFrom(), c.getValidTo(), c.getUsageLimit(), c.getPerUserLimit(),
+                c.getUsedCount(), c.isActive(), c.getCreatedAt());
     }
 
     private static ApiException writeInvalid(String message) {

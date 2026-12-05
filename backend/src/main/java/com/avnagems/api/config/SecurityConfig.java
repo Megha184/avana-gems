@@ -24,6 +24,7 @@ public class SecurityConfig {
     private static final String PATH_BLOG = "/api/blog/**";
     private static final String PATH_QUIZ = "/api/quiz";
     private static final String PATH_QUIZ_SUBMIT = "/api/quiz/submit";
+    private static final String PATH_ANALYTICS_VISIT = "/api/analytics/visit";
     private static final String PATH_PAYMENT_WEBHOOK = "/api/payments/webhook";
     private static final String PATH_ADMIN = "/api/admin/**";
     private static final String PATH_MEDIA = "/media/**";
@@ -55,7 +56,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, PATH_BLOG).permitAll()
                         // Public quiz: read the active quiz and submit answers (no auth).
                         .requestMatchers(HttpMethod.GET, PATH_QUIZ).permitAll()
-                        .requestMatchers(HttpMethod.POST, PATH_QUIZ_SUBMIT).permitAll()
+                        .requestMatchers(HttpMethod.POST, PATH_QUIZ_SUBMIT, PATH_ANALYTICS_VISIT).permitAll()
                         // Admin-uploaded media is publicly readable (product images/videos).
                         .requestMatchers(HttpMethod.GET, PATH_MEDIA).permitAll()
                         // Razorpay webhook is unauthenticated; its security is the

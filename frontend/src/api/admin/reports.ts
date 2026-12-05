@@ -66,3 +66,32 @@ export function getBestSellers(
 export function getCodVsPrepaid(from: string, to: string): Promise<PaymentSplit> {
   return api<PaymentSplit>(`/api/admin/reports/cod-vs-prepaid${queryString({ from, to })}`)
 }
+
+export interface TopPage {
+  path: string
+  views: number
+}
+
+export interface VisitorStats {
+  totalViews: number
+  uniqueVisitors: number
+  todayViews: number
+  topPages: TopPage[]
+}
+
+export interface LowStockItem {
+  productId: number
+  productName: string
+  productSlug: string
+  sku: string
+  variantLabel: string
+  stockQty: number
+}
+
+export function getVisitorStats(from: string, to: string): Promise<VisitorStats> {
+  return api<VisitorStats>(`/api/admin/reports/visitors${queryString({ from, to })}`)
+}
+
+export function getLowStock(): Promise<LowStockItem[]> {
+  return api<LowStockItem[]>('/api/admin/reports/low-stock')
+}

@@ -17,6 +17,7 @@ export interface CouponDto {
   validFrom: string | null
   validTo: string | null
   usageLimit: number | null
+  perUserLimit?: number | null
   usedCount: number
   active: boolean
   createdAt: string
@@ -30,6 +31,7 @@ export interface CouponWriteRequest {
   validFrom?: string | null
   validTo?: string | null
   usageLimit?: number | null
+  perUserLimit?: number | null
 }
 
 export function createCoupon(req: CouponWriteRequest): Promise<CouponDto> {

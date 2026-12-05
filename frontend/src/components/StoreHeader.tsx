@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { getPublishedContent } from '../api/content'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 
@@ -22,6 +23,24 @@ export function StoreHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [announcementHtml, setAnnouncementHtml] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    getPublishedContent()
+      .then((published) => {
+        if (cancelled) return
+        const banner = (published.RICH_TEXT ?? []).find((b) => b.blockKey === 'site.announcement')
+        const html = (banner?.payload as { html?: string } | undefined)?.html?.trim()
+        if (html) setAnnouncementHtml(html)
+      })
+      .catch(() => {
+        // Optional promo banner: omit silently on error or in unit tests.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const closeMenu = () => setMenuOpen(false)
 
@@ -35,8 +54,14 @@ export function StoreHeader() {
   }
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 bg-pearl-white/80 backdrop-blur-md glass-effect border-b border-outline-variant/30 shadow-sm flex flex-col items-center py-4 px-margin-mobile md:px-margin-desktop">
-      <div className="max-w-7xl w-full grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+    <header className="fixed top-0 left-0 w-full z-50 bg-pearl-white/80 backdrop-blur-md glass-effect border-b border-outline-variant/30 shadow-sm flex flex-col items-center">
+      {announcementHtml && (
+        <div
+          className="w-full bg-on-background text-white text-center text-xs tracking-wider py-1.5 px-4 [&_a]:underline"
+          dangerouslySetInnerHTML={{ __html: announcementHtml }}
+        />
+      )}
+      <div className="max-w-7xl w-full grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4 px-margin-mobile md:px-margin-desktop">
         {/* Left: mobile menu button + desktop nav */}
         <div className="flex items-center justify-start">
           <button
@@ -137,7 +162,7 @@ export function StoreHeader() {
 
       {menuOpen && (
         <nav
-          className="lg:hidden max-w-7xl w-full mt-4 pt-4 border-t border-outline-variant/30 flex flex-col gap-4"
+          className="lg:hidden max-w-7xl w-full px-margin-mobile md:px-margin-desktop pb-4 pt-4 border-t border-outline-variant/30 flex flex-col gap-4"
           aria-label="Mobile"
         >
           <Link to="/" onClick={closeMenu} className={pathname === '/' ? 'font-label-caps text-label-caps text-primary' : NAV_LINK_CLASS}>
