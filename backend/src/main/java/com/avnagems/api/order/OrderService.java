@@ -14,6 +14,7 @@ import com.avnagems.api.common.ApiException;
 import com.avnagems.api.common.PricingProperties;
 import com.avnagems.api.coupon.CouponApplication;
 import com.avnagems.api.coupon.CouponService;
+import com.avnagems.api.notification.WhatsAppNotificationService;
 import com.avnagems.api.order.OrderPricingService.PricedLine;
 import com.avnagems.api.auth.User;
 import com.avnagems.api.auth.UserRepository;
@@ -89,6 +90,12 @@ public class OrderService {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactionTemplate;
     private final UserRepository userRepository;
+    private WhatsAppNotificationService whatsAppNotificationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWhatsAppNotificationService(WhatsAppNotificationService whatsAppNotificationService) {
+        this.whatsAppNotificationService = whatsAppNotificationService;
+    }
 
     public OrderService(
             CartService cartService,
@@ -382,6 +389,9 @@ public class OrderService {
         // 8. Return the persisted order (createdAt now populated by the DB default);
         //    the DTO is built here, inside the transaction, while items are loadable.
         Order reloaded = orderRepository.findById(saved.getId()).orElseThrow();
+        if (cod && whatsAppNotificationService != null) {
+            whatsAppNotificationService.sendOrderConfirmation(reloaded);
+        }
         return new Placement(reloaded, toDto(reloaded));
     }
 

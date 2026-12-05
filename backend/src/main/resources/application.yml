@@ -43,3 +43,9 @@ avna:
       fee: 50
       max-order-total: 5000
     prepaid-discount-percent: 5
+  whatsapp:
+    phone-id: ${AVNA_WHATSAPP_PHONE_ID:}
+    token: ${AVNA_WHATSAPP_TOKEN:}
+    template-name: ${AVNA_WHATSAPP_TEMPLATE:order_confirmation}
+    template-lang: ${AVNA_WHATSAPP_TEMPLATE_LANG:en}
+    base-url: ${AVNA_BASE_URL:https://avanagems.com}
