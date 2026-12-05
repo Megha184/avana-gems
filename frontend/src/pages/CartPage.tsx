@@ -75,37 +75,39 @@ export function CartPage() {
                 {formatInr(item.unitSellingPrice)}
               </p>
             </div>
-            <div className="cart-item-qty flex items-center border border-outline-variant rounded-full">
+            <div className="flex items-center justify-between gap-4 sm:contents">
+              <div className="cart-item-qty flex items-center border border-outline-variant rounded-full">
+                <button
+                  type="button"
+                  onClick={() => update(item.variantId, item.qty - 1)}
+                  disabled={item.qty <= 1}
+                  aria-label={`Decrease quantity of ${item.productName}`}
+                  className="w-9 h-9 flex items-center justify-center text-primary text-lg disabled:opacity-30 hover:bg-primary-fixed/40 rounded-full"
+                >
+                  −
+                </button>
+                <span className="w-8 text-center font-body-md">{item.qty}</span>
+                <button
+                  type="button"
+                  onClick={() => update(item.variantId, item.qty + 1)}
+                  disabled={item.qty >= item.stockQty}
+                  aria-label={`Increase quantity of ${item.productName}`}
+                  className="w-9 h-9 flex items-center justify-center text-primary text-lg disabled:opacity-30 hover:bg-primary-fixed/40 rounded-full"
+                >
+                  +
+                </button>
+              </div>
+              <p className="cart-item-line-total sm:w-28 sm:text-right font-headline-md text-lg text-on-surface">
+                {formatInr(item.lineTotal)}
+              </p>
               <button
                 type="button"
-                onClick={() => update(item.variantId, item.qty - 1)}
-                disabled={item.qty <= 1}
-                aria-label={`Decrease quantity of ${item.productName}`}
-                className="w-9 h-9 flex items-center justify-center text-primary text-lg disabled:opacity-30 hover:bg-primary-fixed/40 rounded-full"
+                className="cart-item-remove font-label-caps text-label-caps text-on-surface-variant hover:text-error underline underline-offset-4"
+                onClick={() => remove(item.variantId)}
               >
-                −
-              </button>
-              <span className="w-8 text-center font-body-md">{item.qty}</span>
-              <button
-                type="button"
-                onClick={() => update(item.variantId, item.qty + 1)}
-                disabled={item.qty >= item.stockQty}
-                aria-label={`Increase quantity of ${item.productName}`}
-                className="w-9 h-9 flex items-center justify-center text-primary text-lg disabled:opacity-30 hover:bg-primary-fixed/40 rounded-full"
-              >
-                +
+                Remove
               </button>
             </div>
-            <p className="cart-item-line-total w-28 text-right font-headline-md text-lg text-on-surface">
-              {formatInr(item.lineTotal)}
-            </p>
-            <button
-              type="button"
-              className="cart-item-remove font-label-caps text-label-caps text-on-surface-variant hover:text-error underline underline-offset-4"
-              onClick={() => remove(item.variantId)}
-            >
-              Remove
-            </button>
           </li>
         ))}
       </ul>
