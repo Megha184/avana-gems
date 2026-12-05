@@ -9,6 +9,8 @@ const ICON_BUTTON_CLASS = 'text-primary hover:opacity-70 transition-opacity dura
 
 const NAV_ITEMS = [
   { label: 'Collections', to: '/shop' },
+  { label: 'Gemstone Quiz', to: '/quiz' },
+  { label: 'Journal', to: '/journal' },
   { label: 'Our Philosophy', to: '/philosophy' },
 ]
 

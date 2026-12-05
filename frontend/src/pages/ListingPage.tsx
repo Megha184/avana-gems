@@ -31,6 +31,7 @@ export function ListingPage() {
   const [title, setTitle] = useState(slug ? '' : 'Shop All')
   const [error, setError] = useState<string | null>(null)
   const [collections, setCollections] = useState<CollectionDto[]>([])
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const sort = (searchParams.get('sort') ?? 'newest') as NonNullable<ProductListParams['sort']>
   const pageNo = Number(searchParams.get('page') ?? '0')
@@ -110,10 +111,21 @@ export function ListingPage() {
       </div>
 
       {/* Filters + grid */}
-      <div className="flex flex-col lg:flex-row px-margin-mobile lg:px-margin-desktop py-12 gap-12">
+      <div className="flex flex-col lg:flex-row px-margin-mobile lg:px-margin-desktop py-12 gap-8 lg:gap-12">
         <aside className="w-full lg:w-64 shrink-0">
-          <div className="sticky top-24 space-y-8">
-            <h3 className="font-label-caps text-on-surface mb-4 pb-2 border-b border-outline-variant uppercase">
+          <button
+            type="button"
+            className="lg:hidden w-full flex items-center justify-between px-4 py-3 border border-outline-variant/60 font-label-caps text-label-caps text-primary uppercase tracking-widest mb-4"
+            aria-expanded={mobileFiltersOpen}
+            onClick={() => setMobileFiltersOpen((open) => !open)}
+          >
+            <span>Filters</span>
+            <span className="material-symbols-outlined text-[20px]">
+              {mobileFiltersOpen ? 'expand_less' : 'tune'}
+            </span>
+          </button>
+          <div className={`${mobileFiltersOpen ? 'block' : 'hidden'} lg:block sticky top-24 space-y-8`}>
+            <h3 className="hidden lg:block font-label-caps text-on-surface mb-4 pb-2 border-b border-outline-variant uppercase">
               Filters
             </h3>
             {FACET_GROUPS.map(({ type, heading }) => {

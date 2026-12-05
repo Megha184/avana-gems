@@ -161,8 +161,8 @@ describe('ProductPage', () => {
     expect(navigateMock).not.toHaveBeenCalled()
   })
 
-  it('redirects to login instead of adding to cart when logged out', async () => {
-    const add = vi.fn().mockResolvedValue(undefined)
+  it('adds to guest cart when logged out instead of redirecting to login', async () => {
+    const add = vi.fn().mockResolvedValue(true)
     vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
     vi.spyOn(cartContext, 'useCart').mockReturnValue({
       cart: null, itemCount: 0, loading: false, refresh: vi.fn(), add,
@@ -175,8 +175,12 @@ describe('ProductPage', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
 
     await userEvent.click(screen.getByRole('button', { name: /add to ritual/i }))
-    expect(add).not.toHaveBeenCalled()
-    expect(navigateMock).toHaveBeenCalledWith('/login?redirect=/products/amethyst-cluster')
+    expect(add).toHaveBeenCalledWith(
+      10,
+      1,
+      expect.objectContaining({ productSlug: 'amethyst-cluster', sku: 'AM-S' }),
+    )
+    expect(navigateMock).not.toHaveBeenCalled()
   })
 
   describe('Soulstar Echoes reviews', () => {

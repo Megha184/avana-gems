@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { formatInr } from '../lib/format'
 
@@ -13,6 +14,7 @@ const PLACEHOLDER_IMAGE =
   )
 
 export function CartPage() {
+  const { user } = useAuth()
   const { cart, update, remove } = useCart()
   const navigate = useNavigate()
 
@@ -114,9 +116,9 @@ export function CartPage() {
         <button
           type="button"
           className="rounded-full bg-primary px-10 py-4 font-label-caps text-label-caps text-on-primary shadow-sm transition-transform active:scale-[0.98] hover:opacity-95"
-          onClick={() => navigate('/checkout')}
+          onClick={() => navigate(user ? '/checkout' : '/login?redirect=/checkout')}
         >
-          Proceed to checkout
+          {user ? 'Proceed to checkout' : 'Sign in to checkout'}
         </button>
       </div>
     </section>
