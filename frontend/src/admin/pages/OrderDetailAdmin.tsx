@@ -27,7 +27,7 @@ function formatDate(iso: string): string {
 }
 
 function buildWhatsAppInvoiceUrl(order: AdminOrderDetail): string {
-  const digits = order.shipTo.phone.replace(/\D/g, '')
+  const digits = order.shipTo.phone.replace(/\D/g, '').replace(/^0+/, '')
   const phone = digits.length === 10 ? `91${digits}` : digits
   const itemsText = order.items
     .map((item) => `• ${item.productName} (${item.variantLabel}) × ${item.qty} — ${formatInr(item.lineTotal)}`)

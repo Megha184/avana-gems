@@ -3,6 +3,7 @@ package com.avnagems.api.payment;
 import com.avnagems.api.common.ApiException;
 import com.avnagems.api.coupon.CouponRepository;
 import com.avnagems.api.coupon.CouponService;
+import com.avnagems.api.notification.WhatsAppNotificationService;
 import com.avnagems.api.order.Order;
 import com.avnagems.api.payment.dto.CapturedPayment;
 import com.avnagems.api.payment.dto.PaymentInitResponse;
@@ -49,6 +50,12 @@ public class PaymentService {
     private final JdbcTemplate jdbc;
     private final CouponRepository couponRepository;
     private final CouponService couponService;
+    private WhatsAppNotificationService whatsAppNotificationService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setWhatsAppNotificationService(WhatsAppNotificationService whatsAppNotificationService) {
+        this.whatsAppNotificationService = whatsAppNotificationService;
+    }
 
     public PaymentService(RazorpayClient razorpayClient,
                           PaymentRepository paymentRepository,
@@ -223,6 +230,9 @@ public class PaymentService {
             // block. No notification infrastructure exists yet — the log line
             // is the enqueue point future tasks replace with a real channel.
             log.info("order confirmation notification enqueued for order {}", orderId);
+            if (whatsAppNotificationService != null) {
+                whatsAppNotificationService.sendOrderConfirmation(orderId);
+            }
         }
 
         // c. Record the capture on the payments row (status, id, method, payload).
