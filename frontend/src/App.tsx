@@ -7,6 +7,7 @@ import { ScrollToTop } from './components/ScrollToTop'
 import { Footer } from './components/Footer'
 import { HomePage } from './pages/HomePage'
 import { PhilosophyPage } from './pages/PhilosophyPage'
+import { PolicyPage } from './pages/PolicyPage'
 import { StoneGuidePage } from './pages/StoneGuidePage'
 import { FounderJourneyPage } from './pages/FounderJourneyPage'
 import { JournalListPage } from './pages/JournalListPage'
@@ -46,6 +47,10 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/philosophy" element={<PhilosophyPage />} />
+              <Route path="/shipping-returns" element={<PolicyPage policy="shipping-returns" />} />
+              <Route path="/privacy" element={<PolicyPage policy="privacy" />} />
+              <Route path="/terms" element={<PolicyPage policy="terms" />} />
+              <Route path="/contact" element={<PolicyPage policy="contact" />} />
               <Route path="/stones/:slug" element={<StoneGuidePage />} />
               <Route path="/journey" element={<FounderJourneyPage />} />
               <Route path="/journal" element={<JournalListPage />} />
