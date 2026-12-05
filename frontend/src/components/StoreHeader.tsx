@@ -66,7 +66,7 @@ export function StoreHeader() {
         <div className="flex items-center justify-start">
           <button
             type="button"
-            className="lg:hidden text-primary"
+            className="lg:hidden text-primary p-2 -ml-2 inline-flex items-center justify-center touch-manipulation"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
@@ -104,9 +104,9 @@ export function StoreHeader() {
         </Link>
 
         {/* Right: account/cart icons */}
-        <div className="flex gap-6 items-center justify-end">
+        <div className="flex gap-3 sm:gap-5 lg:gap-6 items-center justify-end">
           {searchOpen ? (
-            <form onSubmit={submitSearch} className="flex items-center gap-2">
+            <form onSubmit={submitSearch} className="flex items-center gap-1.5">
               <input
                 type="search"
                 autoFocus
@@ -115,18 +115,18 @@ export function StoreHeader() {
                 onBlur={() => {
                   if (!searchQuery.trim()) setSearchOpen(false)
                 }}
-                placeholder="Search products…"
+                placeholder="Search…"
                 aria-label="Search products"
-                className="w-32 sm:w-48 border-b border-primary bg-transparent px-1 py-1 text-primary focus:outline-none"
+                className="w-24 sm:w-44 border-b border-primary bg-transparent px-1 py-1 text-sm text-primary focus:outline-none"
               />
-              <button type="submit" className={ICON_BUTTON_CLASS} aria-label="Submit search">
+              <button type="submit" className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation`} aria-label="Submit search">
                 <span className="material-symbols-outlined">search</span>
               </button>
             </form>
           ) : (
             <button
               type="button"
-              className={ICON_BUTTON_CLASS}
+              className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation`}
               aria-label="Search"
               onClick={() => setSearchOpen(true)}
             >
@@ -134,7 +134,7 @@ export function StoreHeader() {
             </button>
           )}
 
-          <Link to="/cart" className={`${ICON_BUTTON_CLASS} relative`} aria-label="Cart">
+          <Link to="/cart" className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation relative`} aria-label="Cart">
             <span className="material-symbols-outlined">shopping_bag</span>
             {itemCount > 0 && (
               <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center bg-primary text-on-primary text-[10px] rounded-full">
