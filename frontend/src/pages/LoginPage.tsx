@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { ApiClientError } from '../api/client'
+import { api, ApiClientError } from '../api/client'
 
 const SHOW_DEMO_LOGIN = import.meta.env.DEV
 const DEMO_EMAIL = 'demo@avanagems.com'
@@ -15,11 +15,16 @@ export function LoginPage() {
   const [email, setEmail] = useState(SHOW_DEMO_LOGIN ? DEMO_EMAIL : '')
   const [password, setPassword] = useState(SHOW_DEMO_LOGIN ? DEMO_PASSWORD : '')
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [forgotMode, setForgotMode] = useState(false)
+  const [resetPhone, setResetPhone] = useState('')
+  const [newPassword, setNewPassword] = useState('')
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
+    setNotice(null)
     setSubmitting(true)
     try {
       await login(email, password)
@@ -29,6 +34,28 @@ export function LoginPage() {
       navigate(safe)
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Something went wrong')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const onResetSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setNotice(null)
+    setSubmitting(true)
+    try {
+      await api<void>('/api/auth/reset-password', {
+        method: 'POST',
+        body: { email, phone: resetPhone, newPassword },
+      })
+      setForgotMode(false)
+      setResetPhone('')
+      setNewPassword('')
+      setPassword('')
+      setNotice('Password updated. Please sign in with your new password.')
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Could not reset password')
     } finally {
       setSubmitting(false)
     }
@@ -101,6 +128,77 @@ export function LoginPage() {
             </div>
           )}
 
+          {notice && (
+            <p role="status" className="mt-4 rounded-lg border border-emerald-accent/40 bg-emerald-accent/10 px-4 py-3 font-body-md text-sm text-on-surface">
+              {notice}
+            </p>
+          )}
+
+          {forgotMode ? (
+            <form onSubmit={onResetSubmit} className="mt-6 flex flex-col gap-5">
+              <label className="flex flex-col gap-2">
+                <span className="font-label-caps text-label-caps text-on-surface-variant">Registered Email</span>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  className="rounded-lg border border-outline-variant bg-pearl-white px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-2">
+                <span className="font-label-caps text-label-caps text-on-surface-variant">Registered Phone (10 digits)</span>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="\d{10}"
+                  value={resetPhone}
+                  onChange={(e) => setResetPhone(e.target.value)}
+                  required
+                  autoComplete="tel"
+                  className="rounded-lg border border-outline-variant bg-pearl-white px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-2">
+                <span className="font-label-caps text-label-caps text-on-surface-variant">New Password (min 8 characters)</span>
+                <input
+                  type="password"
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  autoComplete="new-password"
+                  className="rounded-lg border border-outline-variant bg-pearl-white px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none"
+                />
+              </label>
+
+              {error && (
+                <p role="alert" className="rounded-lg bg-error-container px-4 py-3 font-body-md text-sm text-on-error-container">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="mt-2 rounded-full bg-primary px-6 py-4 font-label-caps text-label-caps text-on-primary shadow-sm transition-transform active:scale-[0.98] hover:opacity-95 disabled:opacity-60"
+              >
+                {submitting ? 'Updating…' : 'Reset Password'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotMode(false)
+                  setError(null)
+                }}
+                className="font-label-caps text-label-caps text-secondary hover:text-primary underline underline-offset-4"
+              >
+                ← Back to Sign In
+              </button>
+            </form>
+          ) : (
           <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-5">
             <label className="flex flex-col gap-2">
               <span className="font-label-caps text-label-caps text-on-surface-variant">Email</span>
@@ -113,9 +211,23 @@ export function LoginPage() {
                 className="rounded-lg border border-outline-variant bg-pearl-white px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none"
               />
             </label>
-            <label className="flex flex-col gap-2">
-              <span className="font-label-caps text-label-caps text-on-surface-variant">Password</span>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <label htmlFor="login-password" className="font-label-caps text-label-caps text-on-surface-variant">Password</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMode(true)
+                    setError(null)
+                    setNotice(null)
+                  }}
+                  className="font-label-caps text-label-caps text-primary underline underline-offset-4 hover:opacity-70"
+                >
+                  Forgot password?
+                </button>
+              </div>
               <input
+                id="login-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -123,7 +235,7 @@ export function LoginPage() {
                 autoComplete="current-password"
                 className="rounded-lg border border-outline-variant bg-pearl-white px-4 py-3 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none"
               />
-            </label>
+            </div>
 
             {error && (
               <p role="alert" className="rounded-lg bg-error-container px-4 py-3 font-body-md text-sm text-on-error-container">
@@ -139,6 +251,7 @@ export function LoginPage() {
               {submitting ? 'Signing in…' : 'Sign In'}
             </button>
           </form>
+          )}
 
           <p className="mt-6 font-body-md text-body-md text-on-surface-variant">
             New to Avana Gems?{' '}

@@ -4,6 +4,7 @@ import com.avnagems.api.auth.dto.AuthResponse;
 import com.avnagems.api.auth.dto.LoginRequest;
 import com.avnagems.api.auth.dto.RefreshRequest;
 import com.avnagems.api.auth.dto.RegisterRequest;
+import com.avnagems.api.auth.dto.ResetPasswordRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -32,6 +33,12 @@ public class AuthController {
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest req) {
         return auth.refresh(req.refreshToken());
+    }
+
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
+        auth.resetPassword(req);
     }
 
     @GetMapping("/me")

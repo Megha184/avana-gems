@@ -3,6 +3,7 @@ package com.avnagems.api.auth;
 import com.avnagems.api.auth.dto.AuthResponse;
 import com.avnagems.api.auth.dto.LoginRequest;
 import com.avnagems.api.auth.dto.RegisterRequest;
+import com.avnagems.api.auth.dto.ResetPasswordRequest;
 import com.avnagems.api.common.ApiException;
 import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
@@ -52,6 +53,16 @@ public class AuthService {
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED,
                         CODE_BAD_CREDENTIALS, "Invalid email or password"));
         return toAuthResponse(user);
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest req) {
+        User user = users.findByEmail(normalizeEmail(req.email()))
+                .filter(u -> u.getRole() == Role.CUSTOMER && req.phone().trim().equals(u.getPhone()))
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,
+                        "PASSWORD_RESET_INVALID", "Email and registered phone number do not match"));
+        user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        users.save(user);
     }
 
     public AuthResponse refresh(String refreshToken) {

@@ -54,6 +54,7 @@ export function ProductPage() {
   const [reviewError, setReviewError] = useState<string | null>(null)
   const [submittingReview, setSubmittingReview] = useState(false)
   const [addToCartError, setAddToCartError] = useState<string | null>(null)
+  const [addedNotice, setAddedNotice] = useState(false)
 
   useEffect(() => {
     if (!slug) return
@@ -114,7 +115,22 @@ export function ProductPage() {
     }
   }, [user, product?.id])
 
-  if (notFound) return <p className="error">Product not found.</p>
+  if (notFound)
+    return (
+      <div className="max-w-md mx-auto px-margin-mobile md:px-margin-desktop py-section-gap text-center min-h-[60vh] flex flex-col items-center justify-center">
+        <span className="material-symbols-outlined text-primary text-[48px] mb-4">diamond</span>
+        <h1 className="font-headline-lg text-headline-lg text-on-surface mb-3">Product Not Found</h1>
+        <p className="error font-body-lg text-body-lg text-on-surface-variant mb-8">
+          This piece is no longer available or the link may be incorrect.
+        </p>
+        <Link
+          to="/shop"
+          className="inline-block px-10 py-4 bg-on-background text-white font-label-caps text-label-caps tracking-widest hover:bg-primary transition-colors"
+        >
+          EXPLORE THE SHOP
+        </Link>
+      </div>
+    )
   if (loadError)
     return (
       <div className="max-w-md mx-auto px-margin-mobile md:px-margin-desktop py-section-gap text-center">
@@ -155,8 +171,13 @@ export function ProductPage() {
   const handleAddToCart = async () => {
     if (!variant) return
     setAddToCartError(null)
+    setAddedNotice(false)
     const added = user ? await add(variant.id, 1) : await add(variant.id, 1, buildGuestMeta(variant))
-    if (!added) setAddToCartError(ADD_TO_CART_ERROR_MESSAGE)
+    if (added) {
+      setAddedNotice(true)
+    } else {
+      setAddToCartError(ADD_TO_CART_ERROR_MESSAGE)
+    }
   }
 
   const handleBuyNow = async () => {
@@ -324,6 +345,17 @@ export function ProductPage() {
               <p className="error" role="alert">
                 {addToCartError}
               </p>
+            )}
+            {addedNotice && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-4 rounded-lg border border-emerald-accent/40 bg-emerald-accent/10 px-4 py-3 text-sm text-on-surface"
+              >
+                <span>Added to your ritual bag.</span>
+                <Link to="/cart" className="font-label-caps text-label-caps text-primary underline underline-offset-4">
+                  View Cart
+                </Link>
+              </div>
             )}
             <button
               type="button"
