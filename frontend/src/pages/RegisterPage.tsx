@@ -43,22 +43,58 @@ export function RegisterPage() {
         </p>
 
         <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-5">
-          <label className="flex flex-col gap-2">
-            <span className={labelSpan}>Full name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} required className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-2">
-            <span className={labelSpan}>Email</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-2">
-            <span className={labelSpan}>Phone (10 digits)</span>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} pattern="\d{10}" required className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-2">
-            <span className={labelSpan}>Password (min 8 characters)</span>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required className={inputClass} />
-          </label>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="register-name" className={labelSpan}>Full name</label>
+            <input
+              id="register-name"
+              type="text"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              className={inputClass}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="register-email" className={labelSpan}>Email</label>
+            <input
+              id="register-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className={inputClass}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="register-phone" className={labelSpan}>Phone (10 digits)</label>
+            <input
+              id="register-phone"
+              type="tel"
+              inputMode="numeric"
+              maxLength={10}
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              pattern="\d{10}"
+              required
+              className={inputClass}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="register-password" className={labelSpan}>Password (min 8 characters)</label>
+            <input
+              id="register-password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              required
+              className={inputClass}
+            />
+          </div>
 
           {error && (
             <p role="alert" className="rounded-lg bg-error-container px-4 py-3 font-body-md text-sm text-on-error-container">

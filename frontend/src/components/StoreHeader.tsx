@@ -61,7 +61,7 @@ export function StoreHeader() {
           dangerouslySetInnerHTML={{ __html: announcementHtml }}
         />
       )}
-      <div className="max-w-7xl w-full grid grid-cols-[1fr_auto_1fr] items-center gap-4 py-4 px-margin-mobile md:px-margin-desktop">
+      <div className="max-w-7xl w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 py-3 sm:py-4 px-margin-mobile md:px-margin-desktop">
         {/* Left: mobile menu button + desktop nav */}
         <div className="flex items-center justify-start">
           <button
@@ -69,7 +69,10 @@ export function StoreHeader() {
             className="lg:hidden text-primary p-2 -ml-2 inline-flex items-center justify-center touch-manipulation"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => {
+              setMenuOpen((open) => !open)
+              setSearchOpen(false)
+            }}
           >
             <span className="material-symbols-outlined">{menuOpen ? 'close' : 'menu'}</span>
           </button>
@@ -98,15 +101,15 @@ export function StoreHeader() {
         {/* Center: brand logo, always visually centered regardless of nav width */}
         <Link
           to="/"
-          className="justify-self-center whitespace-nowrap font-headline-lg text-headline-lg tracking-widest text-primary uppercase cursor-pointer"
+          className="justify-self-center whitespace-nowrap font-headline-lg text-lg sm:text-headline-lg tracking-[0.12em] sm:tracking-widest text-primary uppercase cursor-pointer"
         >
           AVANA GEMS
         </Link>
 
         {/* Right: account/cart icons */}
-        <div className="flex gap-3 sm:gap-5 lg:gap-6 items-center justify-end">
-          {searchOpen ? (
-            <form onSubmit={submitSearch} className="flex items-center gap-1.5">
+        <div className="flex gap-1.5 sm:gap-5 lg:gap-6 items-center justify-end">
+          {searchOpen && (
+            <form onSubmit={submitSearch} className="hidden lg:flex items-center gap-1.5">
               <input
                 type="search"
                 autoFocus
@@ -115,24 +118,27 @@ export function StoreHeader() {
                 onBlur={() => {
                   if (!searchQuery.trim()) setSearchOpen(false)
                 }}
-                placeholder="Search…"
+                placeholder="Search products…"
                 aria-label="Search products"
-                className="w-24 sm:w-44 border-b border-primary bg-transparent px-1 py-1 text-sm text-primary focus:outline-none"
+                className="w-44 border-b border-primary bg-transparent px-1 py-1 text-sm text-primary focus:outline-none"
               />
               <button type="submit" className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation`} aria-label="Submit search">
                 <span className="material-symbols-outlined">search</span>
               </button>
             </form>
-          ) : (
-            <button
-              type="button"
-              className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation`}
-              aria-label="Search"
-              onClick={() => setSearchOpen(true)}
-            >
-              <span className="material-symbols-outlined">search</span>
-            </button>
           )}
+          <button
+            type="button"
+            className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation ${searchOpen ? 'lg:hidden' : ''}`}
+            aria-label={searchOpen ? 'Close search' : 'Search'}
+            aria-expanded={searchOpen}
+            onClick={() => {
+              setSearchOpen((open) => !open)
+              setMenuOpen(false)
+            }}
+          >
+            <span className="material-symbols-outlined">{searchOpen ? 'close' : 'search'}</span>
+          </button>
 
           <Link to="/cart" className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation relative`} aria-label="Cart">
             <span className="material-symbols-outlined">shopping_bag</span>
@@ -159,6 +165,30 @@ export function StoreHeader() {
           )}
         </div>
       </div>
+
+      {searchOpen && (
+        <form
+          onSubmit={submitSearch}
+          className="lg:hidden max-w-7xl w-full px-margin-mobile md:px-margin-desktop pb-3 pt-2 border-t border-outline-variant/20 flex items-center gap-2"
+        >
+          <input
+            type="search"
+            autoFocus
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search gemstones, bracelets…"
+            aria-label="Search products"
+            className="flex-1 min-w-0 border-b border-primary bg-transparent px-1 py-2 text-sm text-primary focus:outline-none"
+          />
+          <button
+            type="submit"
+            className={`${ICON_BUTTON_CLASS} px-3 py-1.5 font-label-caps text-label-caps border border-primary rounded-full touch-manipulation`}
+            aria-label="Submit search"
+          >
+            Search
+          </button>
+        </form>
+      )}
 
       {menuOpen && (
         <nav

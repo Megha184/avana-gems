@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiClientError } from '../api/client'
 import { downloadInvoice, getOrder, type Order } from '../api/orders'
 import { formatInr } from '../lib/format'
@@ -20,6 +20,24 @@ const COD_PLACED_MESSAGE = 'Thank you — your COD order is confirmed.'
 const ONLINE_PENDING_PAYMENT_MESSAGE =
   "Thank you — your order has been placed. We'll confirm your payment shortly."
 const ONLINE_PAID_MESSAGE = 'Thank you — your payment is confirmed and your ritual is sealed.'
+
+const STATUS_LABELS: Record<string, string> = {
+  PENDING_PAYMENT: 'Awaiting payment',
+  PAYMENT_FAILED: 'Payment failed',
+  PAID: 'Paid',
+  COD_CONFIRMED: 'Confirmed (Cash on Delivery)',
+  FULFILLED: 'Packed',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  COD_SETTLED: 'Delivered & Paid',
+  CANCELLED: 'Cancelled',
+  REFUNDED: 'Refunded',
+  EXPIRED: 'Expired',
+}
+
+function formatStatus(status: string): string {
+  return STATUS_LABELS[status] ?? status
+}
 
 function getOrderPlacedMessage(order: Order): string {
   if (order.paymentMode === 'COD') return COD_PLACED_MESSAGE
@@ -100,8 +118,19 @@ export function OrderDetailPage() {
       )}
       <h1 className="font-headline-lg text-headline-lg text-on-surface">Order #{order.id}</h1>
       <p className="order-status font-label-caps text-label-caps text-primary bg-primary-fixed/40 inline-block px-3 py-1 rounded-full mt-3 mb-2">
-        Status: {order.status}
+        Status: {formatStatus(order.status)}
       </p>
+
+      {(order.status === 'PAYMENT_FAILED' || order.status === 'PENDING_PAYMENT') && (
+        <div className="mt-3 mb-2">
+          <Link
+            to="/shop"
+            className="inline-block border border-primary text-primary py-2 px-5 font-label-caps text-label-caps tracking-widest hover:bg-primary hover:text-on-primary transition-colors"
+          >
+            Retry payment / Shop again
+          </Link>
+        </div>
+      )}
 
       {INVOICEABLE_STATUSES.has(order.status) && (
         <div className="invoice-download">
@@ -159,6 +188,12 @@ export function OrderDetailPage() {
             <dt>GST (incl.)</dt>
             <dd>{formatInr(order.gstAmount)}</dd>
           </div>
+          {order.prepaidDiscount > 0 && (
+            <div className="price-row text-primary">
+              <dt>Prepaid discount</dt>
+              <dd>-{formatInr(order.prepaidDiscount)}</dd>
+            </div>
+          )}
           <div className="price-row">
             <dt>COD fee</dt>
             <dd>{formatInr(order.codFee)}</dd>

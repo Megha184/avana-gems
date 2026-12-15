@@ -17,6 +17,7 @@ public class SecurityConfig {
     private static final String PATH_REGISTER = "/api/auth/register";
     private static final String PATH_LOGIN = "/api/auth/login";
     private static final String PATH_REFRESH = "/api/auth/refresh";
+    private static final String PATH_RESET_PASSWORD = "/api/auth/reset-password";
     private static final String PATH_HEALTH = "/api/health";
     private static final String PATH_PRODUCTS = "/api/products/**";
     private static final String PATH_COLLECTIONS = "/api/collections/**";
@@ -25,6 +26,7 @@ public class SecurityConfig {
     private static final String PATH_QUIZ = "/api/quiz";
     private static final String PATH_QUIZ_SUBMIT = "/api/quiz/submit";
     private static final String PATH_ANALYTICS_VISIT = "/api/analytics/visit";
+    private static final String PATH_NEWSLETTER_SUBSCRIBE = "/api/newsletter/subscribe";
     private static final String PATH_PAYMENT_WEBHOOK = "/api/payments/webhook";
     private static final String PATH_ADMIN = "/api/admin/**";
     private static final String PATH_MEDIA = "/media/**";
@@ -46,7 +48,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(reqs -> reqs
-                        .requestMatchers(PATH_REGISTER, PATH_LOGIN, PATH_REFRESH, PATH_HEALTH).permitAll()
+                        .requestMatchers(PATH_REGISTER, PATH_LOGIN, PATH_REFRESH, PATH_RESET_PASSWORD, PATH_HEALTH).permitAll()
                         // Public catalog reads; GET /api/products/** also covers
                         // the public product reviews endpoint GET /api/products/{slug}/reviews.
                         .requestMatchers(HttpMethod.GET, PATH_PRODUCTS, PATH_COLLECTIONS).permitAll()
@@ -56,7 +58,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, PATH_BLOG).permitAll()
                         // Public quiz: read the active quiz and submit answers (no auth).
                         .requestMatchers(HttpMethod.GET, PATH_QUIZ).permitAll()
-                        .requestMatchers(HttpMethod.POST, PATH_QUIZ_SUBMIT, PATH_ANALYTICS_VISIT).permitAll()
+                        .requestMatchers(HttpMethod.POST, PATH_QUIZ_SUBMIT, PATH_ANALYTICS_VISIT, PATH_NEWSLETTER_SUBSCRIBE).permitAll()
                         // Admin-uploaded media is publicly readable (product images/videos).
                         .requestMatchers(HttpMethod.GET, PATH_MEDIA).permitAll()
                         // Razorpay webhook is unauthenticated; its security is the

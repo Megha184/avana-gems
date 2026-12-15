@@ -54,7 +54,13 @@ export function ListingPage() {
     window.scrollTo(0, 0)
   }, [pageNo])
 
+  const minPriceNum = minPrice.trim() !== '' ? Number(minPrice) : null
+  const maxPriceNum = maxPrice.trim() !== '' ? Number(maxPrice) : null
+  const invalidPriceRange =
+    minPriceNum !== null && maxPriceNum !== null && minPriceNum > maxPriceNum
+
   useEffect(() => {
+    if (invalidPriceRange) return
     let cancelled = false
     setError(null)
     if (slug) setTitle('')
@@ -67,8 +73,8 @@ export function ListingPage() {
           sort,
           page: pageNo,
           inStock: inStock || undefined,
-          minPrice: minPrice ? Number(minPrice) : undefined,
-          maxPrice: maxPrice ? Number(maxPrice) : undefined,
+          minPrice: minPriceNum !== null && minPriceNum >= 0 ? minPriceNum : undefined,
+          maxPrice: maxPriceNum !== null && maxPriceNum >= 0 ? maxPriceNum : undefined,
           q: q || undefined,
         })
     load
@@ -81,13 +87,31 @@ export function ListingPage() {
     return () => {
       cancelled = true
     }
-  }, [slug, sort, pageNo, inStock, minPrice, maxPrice, q])
+  }, [slug, sort, pageNo, inStock, minPriceNum, maxPriceNum, invalidPriceRange, q])
 
   const update = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams)
     if (value === null || value === '') next.delete(key)
     else next.set(key, value)
     if (key !== 'page') next.delete('page') // reset to first page on filter change
+    setSearchParams(next)
+  }
+
+  const updatePrice = (key: 'minPrice' | 'maxPrice', raw: string) => {
+    if (raw.trim() === '') {
+      update(key, null)
+      return
+    }
+    const parsed = Number(raw)
+    if (Number.isNaN(parsed) || parsed < 0) return
+    update(key, String(parsed))
+  }
+
+  const hasActiveFilters = Boolean(inStock || minPrice || maxPrice || q)
+
+  const clearFilters = () => {
+    const next = new URLSearchParams()
+    if (sort !== 'newest') next.set('sort', sort)
     setSearchParams(next)
   }
 
@@ -155,21 +179,40 @@ export function ListingPage() {
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
+                    min="0"
                     placeholder="Min"
+                    aria-label="Min price"
                     value={minPrice}
-                    onChange={(e) => update('minPrice', e.target.value)}
+                    onChange={(e) => updatePrice('minPrice', e.target.value)}
                     className="w-full rounded border-outline-variant text-body-md"
                   />
                   <span className="text-on-surface-variant">-</span>
                   <input
                     type="number"
+                    min="0"
                     placeholder="Max"
+                    aria-label="Max price"
                     value={maxPrice}
-                    onChange={(e) => update('maxPrice', e.target.value)}
+                    onChange={(e) => updatePrice('maxPrice', e.target.value)}
                     className="w-full rounded border-outline-variant text-body-md"
                   />
                 </div>
+                {invalidPriceRange && (
+                  <p role="alert" className="text-xs text-error mt-2">
+                    Min price cannot exceed Max price.
+                  </p>
+                )}
               </div>
+            )}
+
+            {!slug && hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="font-label-caps text-label-caps text-primary underline underline-offset-4 hover:opacity-70"
+              >
+                Clear filters
+              </button>
             )}
 
             {!slug && (
@@ -209,7 +252,20 @@ export function ListingPage() {
             </label>
           </div>
 
-          {page && page.content.length === 0 && <p>No products found.</p>}
+          {page && page.content.length === 0 && (
+            <div className="py-8 space-y-4">
+              <p>No products found.</p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="px-6 py-2 border border-primary text-primary font-label-caps text-label-caps hover:bg-primary hover:text-on-primary transition-colors"
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-y-12 gap-x-8">
             {page?.content.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>

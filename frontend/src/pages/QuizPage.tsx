@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import {
   getQuiz,
   submitQuiz,
@@ -11,14 +11,22 @@ import {
 type Phase = 'loading' | 'error' | 'questions' | 'email' | 'submitting' | 'result'
 
 export function QuizPage() {
+  const location = useLocation()
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Record<number, number>>({})
   const [email, setEmail] = useState('')
+  const [emailError, setEmailError] = useState<string | null>(null)
   const [result, setResult] = useState<QuizResult | null>(null)
 
-  useEffect(() => {
+  const loadQuiz = useCallback(() => {
+    setPhase('loading')
+    setStep(0)
+    setAnswers({})
+    setEmail('')
+    setEmailError(null)
+    setResult(null)
     let cancelled = false
     getQuiz()
       .then((fetched) => {
@@ -37,6 +45,10 @@ export function QuizPage() {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    return loadQuiz()
+  }, [loadQuiz, location.key])
 
   const questions = quiz?.questions ?? []
   const current = questions[step]
@@ -61,14 +73,21 @@ export function QuizPage() {
     }
   }
 
-  async function finish() {
+  async function finish(overrideEmail?: string) {
+    const targetEmail = (overrideEmail !== undefined ? overrideEmail : email).trim()
+    setEmailError(null)
+    if (targetEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      setEmailError('Please enter a valid email address.')
+      return
+    }
     setPhase('submitting')
     try {
-      const r = await submitQuiz(answerList, email)
+      const r = await submitQuiz(answerList, targetEmail)
       setResult(r)
       setPhase('result')
     } catch {
-      setPhase('error')
+      setEmailError('Could not submit with that email. Please check it or click Skip.')
+      setPhase('email')
     }
   }
 
@@ -93,12 +112,21 @@ export function QuizPage() {
               <p className="text-secondary font-body-lg">
                 We couldn&rsquo;t load the quiz right now. Please try again in a moment.
               </p>
-              <Link
-                to="/shop"
-                className="inline-block px-10 py-4 bg-on-background text-white font-label-caps text-label-caps tracking-widest hover:bg-primary transition-colors"
-              >
-                EXPLORE THE SHOP
-              </Link>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <button
+                  type="button"
+                  onClick={loadQuiz}
+                  className="px-10 py-4 bg-on-background text-white font-label-caps text-label-caps tracking-widest hover:bg-primary transition-colors"
+                >
+                  TRY AGAIN
+                </button>
+                <Link
+                  to="/shop"
+                  className="inline-block px-10 py-4 border border-primary text-primary font-label-caps text-label-caps tracking-widest hover:bg-primary hover:text-on-primary transition-colors"
+                >
+                  EXPLORE THE SHOP
+                </Link>
+              </div>
             </div>
           )}
 
@@ -161,21 +189,33 @@ export function QuizPage() {
               <input
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (emailError) setEmailError(null)
+                }}
                 placeholder="you@email.com"
+                aria-invalid={emailError ? true : undefined}
                 className="w-full max-w-md mx-auto block bg-white border border-outline-variant/40 px-6 py-4 font-body-lg text-on-surface focus:border-primary focus:ring-0"
               />
+              {emailError && (
+                <p role="alert" className="text-sm text-error font-body-md">
+                  {emailError}
+                </p>
+              )}
               <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
                 <button
-                  onClick={finish}
+                  type="button"
+                  onClick={() => void finish()}
                   className="px-10 py-4 bg-on-background text-white font-label-caps text-label-caps tracking-widest hover:bg-primary transition-colors active:scale-95"
                 >
                   REVEAL MY GEMSTONE
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setEmail('')
-                    finish()
+                    setEmailError(null)
+                    void finish('')
                   }}
                   className="px-10 py-4 border border-primary text-primary font-label-caps text-label-caps tracking-widest hover:bg-primary hover:text-on-primary transition-colors"
                 >

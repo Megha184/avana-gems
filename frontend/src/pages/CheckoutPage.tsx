@@ -58,7 +58,10 @@ export function CheckoutPage() {
 
   const handleApplyCoupon = async () => {
     const code = couponInput.trim()
-    if (!code) return
+    if (!code) {
+      setCouponError('Please enter a coupon code')
+      return
+    }
     setApplyingCoupon(true)
     setCouponError(null)
     try {

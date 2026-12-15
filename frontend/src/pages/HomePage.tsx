@@ -90,6 +90,44 @@ export function HomePage() {
   const founderBlock = (content.RICH_TEXT ?? []).find((block) => block.blockKey === 'home.founder')
   const founderHtml = founderBlock ? (founderBlock.payload as FounderPayload).html : undefined
 
+  const [newsletterEmail, setNewsletterEmail] = useState('')
+  const [newsletterError, setNewsletterError] = useState<string | null>(null)
+  const [newsletterSuccess, setNewsletterSuccess] = useState<string | null>(null)
+  const [newsletterSubmitting, setNewsletterSubmitting] = useState(false)
+
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setNewsletterError(null)
+    setNewsletterSuccess(null)
+    const trimmed = newsletterEmail.trim()
+    if (!trimmed) {
+      setNewsletterError('Email is required')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setNewsletterError('Please enter a valid email address')
+      return
+    }
+    setNewsletterSubmitting(true)
+    try {
+      const res = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed }),
+      })
+      if (!res.ok) {
+        setNewsletterError('Could not subscribe right now. Please try again.')
+        return
+      }
+      setNewsletterEmail('')
+      setNewsletterSuccess('Thank you for subscribing to the Soul Circle!')
+    } catch {
+      setNewsletterError('Could not subscribe right now. Please try again.')
+    } finally {
+      setNewsletterSubmitting(false)
+    }
+  }
+
   return (
     <div className="bg-cream-bg">
       {/* Hero: calm cream, centered type, no video (per design) */}
@@ -417,7 +455,7 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Join the Soul Circle newsletter: inert form */}
+      {/* Join the Soul Circle newsletter */}
       <section className="py-24 px-margin-mobile md:px-margin-desktop bg-on-background text-white text-center">
         <div className="max-w-2xl mx-auto space-y-10">
           <h2 className="font-display-lg text-display-lg">Join the Soul Circle</h2>
@@ -426,20 +464,36 @@ export function HomePage() {
           </p>
           <form
             className="flex flex-col md:flex-row gap-0 border-b border-white/30 pb-2"
-            onSubmit={(e) => e.preventDefault()}
+            onSubmit={handleNewsletterSubmit}
+            noValidate
           >
             <input
               className="bg-transparent border-none focus:ring-0 w-full text-white font-label-caps py-4 placeholder:text-white/40"
               placeholder="YOUR EMAIL ADDRESS"
               type="email"
+              aria-label="Newsletter email address"
+              required
+              value={newsletterEmail}
+              onChange={(e) => setNewsletterEmail(e.target.value)}
             />
             <button
-              className="font-label-caps text-label-caps text-primary tracking-widest py-4 md:px-8 hover:text-white transition-colors"
-              type="button"
+              className="font-label-caps text-label-caps text-primary tracking-widest py-4 md:px-8 hover:text-white transition-colors disabled:opacity-50"
+              type="submit"
+              disabled={newsletterSubmitting}
             >
-              SUBSCRIBE
+              {newsletterSubmitting ? 'SUBSCRIBING…' : 'SUBSCRIBE'}
             </button>
           </form>
+          {newsletterError && (
+            <p role="alert" className="text-sm text-red-300 font-body-md">
+              {newsletterError}
+            </p>
+          )}
+          {newsletterSuccess && (
+            <p role="status" className="text-sm text-emerald-300 font-body-md">
+              {newsletterSuccess}
+            </p>
+          )}
         </div>
       </section>
     </div>
