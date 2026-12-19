@@ -83,7 +83,7 @@ export function PhilosophyPage() {
               className="inline-flex items-center gap-2 font-label-caps text-label-caps text-pearl-white border border-pearl-white px-8 py-4 hover:bg-pearl-white hover:text-primary transition-all duration-500"
               href="#process"
             >
-              Explore the Alchemy <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+              Explore the Alchemy <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
             </a>
           </div>
         </div>
@@ -166,7 +166,7 @@ export function PhilosophyPage() {
             <div className="space-y-12">
               {SUSTAINABILITY_TRIO.map((item) => (
                 <div className="flex gap-6" key={item.title}>
-                  <span className="material-symbols-outlined text-primary text-[40px] shrink-0">{item.icon}</span>
+                  <span className="material-symbols-outlined text-primary text-[40px] shrink-0" aria-hidden="true">{item.icon}</span>
                   <div>
                     <h4 className="font-headline-md text-headline-md text-primary mb-2">{item.title}</h4>
                     <p className="font-body-md text-body-md text-secondary">{item.body}</p>
@@ -207,7 +207,7 @@ export function PhilosophyPage() {
                 className="group p-6 border border-pearl-white/20 hover:bg-pearl-white hover:text-primary transition-all duration-300"
                 key={tile.label}
               >
-                <span className="material-symbols-outlined mb-2 block">{tile.icon}</span>
+                <span className="material-symbols-outlined mb-2 block" aria-hidden="true">{tile.icon}</span>
                 <span className="font-label-caps text-label-caps">{tile.label}</span>
               </Link>
             ))}

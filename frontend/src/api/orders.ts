@@ -67,6 +67,8 @@ export interface Order {
   status: string
   paymentMode: PaymentMode
   subtotal: number
+  couponCode?: string | null
+  couponDiscount?: number
   gstAmount: number
   codFee: number
   prepaidDiscount: number

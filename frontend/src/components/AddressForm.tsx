@@ -65,7 +65,7 @@ export function AddressForm({ onSubmit, onCancel }: AddressFormProps) {
   }
 
   const inputCls =
-    'rounded-lg border border-outline-variant bg-pearl-white px-3 py-2 font-body-md text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none w-full'
+    'rounded-lg border border-outline-variant bg-pearl-white px-3 py-2 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/45 focus:border-primary focus:ring-1 focus:ring-primary outline-none w-full'
   const labelCls = 'flex flex-col gap-1 font-label-caps text-label-caps text-on-surface-variant'
 
   return (
@@ -97,11 +97,11 @@ export function AddressForm({ onSubmit, onCancel }: AddressFormProps) {
       </label>
       <label className={labelCls}>
         Pincode
-        <input className={inputCls} value={form.pincode} onChange={(e) => set('pincode', e.target.value)} inputMode="numeric" maxLength={6} placeholder="411001" required />
+        <input className={inputCls} value={form.pincode} onChange={(e) => set('pincode', e.target.value)} inputMode="numeric" maxLength={6} placeholder="e.g. 411001" required />
       </label>
       <label className={labelCls}>
         Phone
-        <input className={inputCls} value={form.phone} onChange={(e) => set('phone', e.target.value)} inputMode="numeric" maxLength={10} placeholder="9876543210" required />
+        <input className={inputCls} value={form.phone} onChange={(e) => set('phone', e.target.value)} type="tel" inputMode="numeric" maxLength={10} placeholder="10-digit mobile number" required />
       </label>
       <label className="checkbox-label sm:col-span-2 flex items-center gap-2 font-body-md text-body-md text-on-surface">
         <input type="checkbox" checked={form.makeDefault} onChange={(e) => set('makeDefault', e.target.checked)} />

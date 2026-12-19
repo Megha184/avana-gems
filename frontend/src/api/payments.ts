@@ -22,3 +22,7 @@ export interface VerifyPaymentResult {
 export function verifyPayment(input: VerifyPaymentInput): Promise<VerifyPaymentResult> {
   return api<VerifyPaymentResult>('/api/payments/verify', { method: 'POST', body: input })
 }
+
+export function getOrderPaymentInit(orderId: number): Promise<PaymentInit> {
+  return api<PaymentInit>(`/api/orders/${orderId}/payment-init`)
+}

@@ -130,7 +130,7 @@ export function ListingPage() {
           {error && <p className="error text-error">{error}</p>}
         </div>
         <div className="absolute right-0 bottom-0 opacity-20 lg:opacity-40 select-none pointer-events-none transform translate-y-1/4 translate-x-1/4">
-          <span className="material-symbols-outlined text-[300px] text-primary">diamond</span>
+          <span className="material-symbols-outlined text-[300px] text-primary" aria-hidden="true">diamond</span>
         </div>
       </div>
 
@@ -144,7 +144,7 @@ export function ListingPage() {
             onClick={() => setMobileFiltersOpen((open) => !open)}
           >
             <span>Filters</span>
-            <span className="material-symbols-outlined text-[20px]">
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               {mobileFiltersOpen ? 'expand_less' : 'tune'}
             </span>
           </button>
@@ -175,26 +175,26 @@ export function ListingPage() {
 
             {!slug && (
               <div>
-                <p className="text-sm font-bold text-primary mb-3 uppercase tracking-wider">Price Range</p>
+                <p className="text-sm font-bold text-primary mb-3 uppercase tracking-wider">Price Range (₹)</p>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
                     min="0"
-                    placeholder="Min"
+                    placeholder="Min ₹"
                     aria-label="Min price"
                     value={minPrice}
                     onChange={(e) => updatePrice('minPrice', e.target.value)}
-                    className="w-full rounded border-outline-variant text-body-md"
+                    className="w-full rounded border border-outline-variant px-2.5 py-1.5 text-body-md placeholder:text-on-surface-variant/50"
                   />
-                  <span className="text-on-surface-variant">-</span>
+                  <span className="text-on-surface-variant" aria-hidden="true">–</span>
                   <input
                     type="number"
                     min="0"
-                    placeholder="Max"
+                    placeholder="Max ₹"
                     aria-label="Max price"
                     value={maxPrice}
                     onChange={(e) => updatePrice('maxPrice', e.target.value)}
-                    className="w-full rounded border-outline-variant text-body-md"
+                    className="w-full rounded border border-outline-variant px-2.5 py-1.5 text-body-md placeholder:text-on-surface-variant/50"
                   />
                 </div>
                 {invalidPriceRange && (

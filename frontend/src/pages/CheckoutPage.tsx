@@ -13,12 +13,20 @@ import {
 import { verifyPayment, type PaymentInit } from '../api/payments'
 import { ApiClientError } from '../api/client'
 import { AddressForm } from '../components/AddressForm'
+import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { formatInr } from '../lib/format'
 import { CheckoutError, openCheckout, type CheckoutSuccess } from '../lib/razorpay'
 
+function ensureSentence(text: string): string {
+  const trimmed = text.trim()
+  if (!trimmed) return 'Payment was not completed.'
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`
+}
+
 export function CheckoutPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { cart, refresh } = useCart()
   const [addresses, setAddresses] = useState<Address[]>([])
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null)
@@ -34,6 +42,7 @@ export function CheckoutPage() {
   // Set when the Razorpay modal was dismissed/failed — the order already exists
   // as PENDING_PAYMENT, so we keep the init fields to re-open checkout on retry.
   const [pendingPayment, setPendingPayment] = useState<PaymentInit | null>(null)
+  const [pendingPrefill, setPendingPrefill] = useState<{ name?: string; email?: string; contact?: string } | undefined>(undefined)
   const [placing, setPlacing] = useState(false)
 
   useEffect(() => {
@@ -95,7 +104,10 @@ export function CheckoutPage() {
    * payment was made and provisionally verified; on failure sets the error
    * state and returns false, keeping the order re-payable where possible.
    */
-  const runOnlinePayment = async (payment: PaymentInit): Promise<boolean> => {
+  const runOnlinePayment = async (
+    payment: PaymentInit,
+    prefill?: { name?: string; email?: string; contact?: string },
+  ): Promise<boolean> => {
     let success: CheckoutSuccess
     try {
       success = await openCheckout({
@@ -104,13 +116,15 @@ export function CheckoutPage() {
         amountPaise: payment.amountPaise,
         currency: payment.currency,
         name: 'Avana Gems',
+        prefill,
       })
     } catch (e) {
       // The order stays PENDING_PAYMENT server-side — keep the init fields so
       // the customer can retry the payment without placing a new order.
       setPendingPayment(payment)
+      setPendingPrefill(prefill)
       const reason = e instanceof CheckoutError ? e.message : 'Payment was not completed.'
-      setError(`${reason} Your order is saved and awaiting payment.`)
+      setError(`${ensureSentence(reason)} Your order is saved and awaiting payment.`)
       return false
     }
     try {
@@ -147,13 +161,19 @@ export function CheckoutPage() {
           return
         }
         setPendingOrderId(order.id)
-        const verified = await runOnlinePayment(payment)
+        const selectedAddress = addresses.find((a) => a.id === selectedAddressId)
+        const prefill = {
+          name: selectedAddress?.name ?? user?.name,
+          email: user?.email,
+          contact: selectedAddress?.phone,
+        }
+        const verified = await runOnlinePayment(payment, prefill)
         if (!verified) {
-          // The order was created and the cart cleared server-side — reflect that.
-          await refresh()
+          // Cart stays intact until payment is confirmed PAID on the server.
           return
         }
         setPendingPayment(null)
+        setPendingPrefill(undefined)
       }
       await refresh()
       navigate(`/orders/${order.id}?placed=1`)
@@ -171,9 +191,10 @@ export function CheckoutPage() {
     setError(null)
     setPlacing(true)
     try {
-      const verified = await runOnlinePayment(pendingPayment)
+      const verified = await runOnlinePayment(pendingPayment, pendingPrefill)
       if (!verified) return
       setPendingPayment(null)
+      setPendingPrefill(undefined)
       await refresh()
       navigate(`/orders/${pendingPayment.orderId}?placed=1`)
     } finally {
@@ -290,14 +311,17 @@ export function CheckoutPage() {
               <input
                 type="text"
                 value={couponInput}
-                onChange={(e) => setCouponInput(e.target.value)}
+                onChange={(e) => {
+                  setCouponInput(e.target.value)
+                  if (couponError) setCouponError(null)
+                }}
                 placeholder="Enter coupon code"
               />
             </label>
             <button
               type="button"
               onClick={handleApplyCoupon}
-              disabled={applyingCoupon || !couponInput.trim()}
+              disabled={applyingCoupon}
             >
               {applyingCoupon ? 'Applying…' : 'Apply'}
             </button>
@@ -354,47 +378,51 @@ export function CheckoutPage() {
       </div>
 
       {error && (
-        <p className="error" role="alert">
-          {error}
+        <div
+          className="error mt-6 rounded-lg border border-error/30 bg-error-container/60 px-4 py-3 text-sm text-on-error-container space-y-1"
+          role="alert"
+        >
+          <p>{error}</p>
           {pendingOrderId !== null && (
-            <>
-              {' '}
-              <Link to={`/orders/${pendingOrderId}`}>View your order</Link>
-            </>
+            <p>
+              <Link to={`/orders/${pendingOrderId}`} className="font-semibold underline underline-offset-4">
+                View your order
+              </Link>
+            </p>
           )}
-        </p>
+        </div>
       )}
 
-      {pendingPayment !== null && (
+      {pendingPayment !== null ? (
         <button
           type="button"
-          className="retry-payment"
+          className="retry-payment mt-6 w-full rounded-full bg-primary px-10 py-4 font-label-caps text-label-caps text-on-primary shadow-sm transition-transform active:scale-[0.98] hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed"
           onClick={handleRetryPayment}
           disabled={placing}
         >
-          Retry payment
+          {placing ? 'Processing payment…' : 'Retry payment'}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="mt-8 w-full rounded-full bg-primary px-10 py-4 font-label-caps text-label-caps text-on-primary shadow-sm transition-transform active:scale-[0.98] hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed"
+          onClick={handlePlaceOrder}
+          disabled={
+            !selectedAddressId ||
+            isCartEmpty ||
+            placing ||
+            (paymentMode === 'COD' && breakdown?.codAllowed === false)
+          }
+        >
+          {paymentMode === 'ONLINE'
+            ? placing
+              ? 'Processing payment…'
+              : 'Pay now'
+            : placing
+              ? 'Placing order…'
+              : 'Place order (COD)'}
         </button>
       )}
-
-      <button
-        type="button"
-        className="mt-8 w-full rounded-full bg-primary px-10 py-4 font-label-caps text-label-caps text-on-primary shadow-sm transition-transform active:scale-[0.98] hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed"
-        onClick={handlePlaceOrder}
-        disabled={
-          !selectedAddressId ||
-          isCartEmpty ||
-          placing ||
-          (paymentMode === 'COD' && breakdown?.codAllowed === false)
-        }
-      >
-        {paymentMode === 'ONLINE'
-          ? placing
-            ? 'Processing payment…'
-            : 'Pay now'
-          : placing
-            ? 'Placing order…'
-            : 'Place order (COD)'}
-      </button>
     </section>
   )
 }

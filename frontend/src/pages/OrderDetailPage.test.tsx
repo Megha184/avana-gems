@@ -7,7 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrderDetailPage } from './OrderDetailPage'
 import * as ordersApi from '../api/orders'
 import type { Order } from '../api/orders'
+import * as paymentsApi from '../api/payments'
 import { ApiClientError } from '../api/client'
+import * as authContext from '../auth/AuthContext'
+import * as cartContext from '../cart/CartContext'
+import * as razorpayLib from '../lib/razorpay'
 
 const order: Order = {
   id: 42,
@@ -52,6 +56,22 @@ function renderAt(id: string, query = '') {
 }
 
 beforeEach(() => {
+  vi.spyOn(authContext, 'useAuth').mockReturnValue({
+    user: { id: 1, name: 'Jane Doe', email: 'jane@example.com', role: 'CUSTOMER' },
+    loading: false,
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+  })
+  vi.spyOn(cartContext, 'useCart').mockReturnValue({
+    cart: null,
+    itemCount: 0,
+    loading: false,
+    refresh: vi.fn(),
+    add: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+  })
   vi.stubGlobal('URL', {
     ...URL,
     createObjectURL: vi.fn().mockReturnValue('blob:mock-url'),
@@ -154,5 +174,65 @@ describe('OrderDetailPage invoice download', () => {
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
     expect(screen.getByRole('alert')).toHaveTextContent(/invoice is available once the order is confirmed/i)
+  })
+})
+
+describe('OrderDetailPage discounts and payment retry', () => {
+  it('shows friendly status, prepaid discount, and coupon discount in price breakdown', async () => {
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      status: 'PAYMENT_FAILED',
+      subtotal: 1000,
+      couponCode: 'SAVE100',
+      couponDiscount: 100,
+      prepaidDiscount: 45,
+      codFee: 0,
+      total: 855,
+    })
+
+    renderAt('42')
+    await waitFor(() => expect(screen.getByText(/status: payment failed/i)).toBeInTheDocument())
+    expect(screen.getByText(/coupon \(save100\)/i)).toBeInTheDocument()
+    expect(screen.getByText('-₹100')).toBeInTheDocument()
+    expect(screen.getByText('-₹45')).toBeInTheDocument()
+    expect(screen.getByText('₹855')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /shop again/i })).toHaveAttribute('href', '/shop')
+  })
+
+  it('retries payment on a PENDING_PAYMENT order with Razorpay prefill', async () => {
+    vi.spyOn(ordersApi, 'getOrder').mockResolvedValue({
+      ...order,
+      status: 'PENDING_PAYMENT',
+    })
+    const initSpy = vi.spyOn(paymentsApi, 'getOrderPaymentInit').mockResolvedValue({
+      orderId: 42,
+      razorpayOrderId: 'order_rzp_retry',
+      keyId: 'rzp_test_key',
+      amountPaise: 100000,
+      currency: 'INR',
+    })
+    const openSpy = vi.spyOn(razorpayLib, 'openCheckout').mockResolvedValue({
+      razorpayOrderId: 'order_rzp_retry',
+      razorpayPaymentId: 'pay_retry',
+      razorpaySignature: 'sig_retry',
+    })
+    const verifySpy = vi.spyOn(paymentsApi, 'verifyPayment').mockResolvedValue({ status: 'PENDING_PAYMENT' })
+
+    renderAt('42')
+    await waitFor(() => expect(screen.getByRole('button', { name: /retry payment/i })).toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: /retry payment/i }))
+
+    await waitFor(() => expect(initSpy).toHaveBeenCalledWith(42))
+    expect(openSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        razorpayOrderId: 'order_rzp_retry',
+        prefill: { name: 'Jane Doe', email: 'jane@example.com', contact: '9999999999' },
+      }),
+    )
+    expect(verifySpy).toHaveBeenCalledWith({
+      razorpayOrderId: 'order_rzp_retry',
+      razorpayPaymentId: 'pay_retry',
+      razorpaySignature: 'sig_retry',
+    })
   })
 })

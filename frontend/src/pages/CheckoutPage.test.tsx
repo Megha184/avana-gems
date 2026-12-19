@@ -11,6 +11,7 @@ import * as paymentsApi from '../api/payments'
 import type { PaymentInit } from '../api/payments'
 import { ApiClientError } from '../api/client'
 import { CheckoutError } from '../lib/razorpay'
+import * as authContext from '../auth/AuthContext'
 import * as cartContext from '../cart/CartContext'
 
 const navigateMock = vi.hoisted(() => vi.fn())
@@ -98,6 +99,13 @@ beforeEach(() => {
   vi.spyOn(ordersApi, 'listAddresses').mockResolvedValue([address])
   vi.spyOn(ordersApi, 'getQuote').mockResolvedValue(quote)
   vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue({ order: placedOrder })
+  vi.spyOn(authContext, 'useAuth').mockReturnValue({
+    user: { id: 1, name: 'Jane Doe', email: 'jane@example.com', role: 'CUSTOMER' },
+    loading: false,
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+  })
   vi.spyOn(cartContext, 'useCart').mockReturnValue({
     cart: { items: [{ variantId: 10, productName: 'Amethyst', productSlug: 'amethyst', variantLabel: 'Small', sku: 'AM-S', unitMrp: 1000, unitSellingPrice: 1000, qty: 1, stockQty: 5, lineTotal: 1000, inStock: true }], itemCount: 1, subtotal: 1000 },
     itemCount: 1,
@@ -215,6 +223,30 @@ describe('CheckoutPage', () => {
       expect(screen.getByText('₹1,079')).toBeInTheDocument()
       expect(screen.queryByText(/coupon \(expired\)/i)).not.toBeInTheDocument()
     })
+
+    it('clears a stale coupon error and prompts when applying an empty field', async () => {
+      const quoteSpy = vi.spyOn(ordersApi, 'getQuote').mockImplementation((_mode, couponCode) => {
+        if (couponCode) {
+          return Promise.reject(new ApiClientError('COUPON_INVALID', 'Invalid coupon code', 400))
+        }
+        return Promise.resolve(quote)
+      })
+      renderPage()
+      await waitFor(() => expect(screen.getByText('₹1,079')).toBeInTheDocument())
+
+      const input = screen.getByLabelText(/coupon code/i)
+      await userEvent.type(input, 'BAD')
+      await userEvent.click(screen.getByRole('button', { name: /^apply$/i }))
+      await waitFor(() => expect(screen.getByText(/invalid coupon code/i)).toBeInTheDocument())
+
+      const callsBefore = quoteSpy.mock.calls.length
+      await userEvent.clear(input)
+      expect(screen.queryByText(/invalid coupon code/i)).not.toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: /^apply$/i }))
+      expect(screen.getByText(/please enter a coupon code/i)).toBeInTheDocument()
+      expect(quoteSpy.mock.calls.length).toBe(callsBefore)
+    })
   })
 
   describe('ONLINE payment flow', () => {
@@ -244,6 +276,11 @@ describe('CheckoutPage', () => {
           razorpayOrderId: 'order_rzp_123',
           amountPaise: 103000,
           currency: 'INR',
+          prefill: {
+            name: 'Jane Doe',
+            email: 'jane@example.com',
+            contact: '9999999999',
+          },
         }),
       )
       expect(verifySpy).toHaveBeenCalledWith({
@@ -266,8 +303,26 @@ describe('CheckoutPage', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/payment was cancelled/i)
       expect(screen.getByRole('link', { name: /view your order/i })).toHaveAttribute('href', '/orders/77')
       expect(screen.getByRole('button', { name: /retry payment/i })).toBeEnabled()
+      expect(screen.queryByRole('button', { name: /pay now/i })).not.toBeInTheDocument()
+      expect(refreshMock).not.toHaveBeenCalled()
       expect(verifySpy).not.toHaveBeenCalled()
       expect(navigateMock).not.toHaveBeenCalled()
+    })
+
+    it('separates Razorpay error text from the saved-order sentence when missing punctuation', async () => {
+      vi.spyOn(ordersApi, 'placeOrder').mockResolvedValue({ order: onlineOrder, payment: paymentInit })
+      openCheckoutMock.mockRejectedValue(
+        new CheckoutError('CHECKOUT_FAILED', 'Please contact our support team for help'),
+      )
+
+      await selectOnlineMode()
+      await userEvent.click(screen.getByRole('button', { name: /pay now/i }))
+
+      await waitFor(() =>
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          'Please contact our support team for help. Your order is saved and awaiting payment.',
+        ),
+      )
     })
 
     it('retries with the same init fields after a failure, then verifies and navigates', async () => {

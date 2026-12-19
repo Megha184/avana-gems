@@ -8,7 +8,7 @@ export function QuizTeaser() {
   return (
     <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-cream-bg">
       <div className="max-w-4xl mx-auto text-center bg-white rounded-lg shadow-sm px-8 py-16 space-y-8">
-        <span className="material-symbols-outlined text-primary-container text-5xl">diamond</span>
+        <span className="material-symbols-outlined text-primary-container text-5xl" aria-hidden="true">diamond</span>
         <div className="space-y-4">
           <span className="font-label-caps text-label-caps tracking-[0.3em] text-primary uppercase block">
             Find Your Gemstone

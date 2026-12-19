@@ -74,12 +74,12 @@ export function StoreHeader() {
               setSearchOpen(false)
             }}
           >
-            <span className="material-symbols-outlined">{menuOpen ? 'close' : 'menu'}</span>
+            <span className="material-symbols-outlined" aria-hidden="true">{menuOpen ? 'close' : 'menu'}</span>
           </button>
 
           <nav className="hidden lg:flex items-center gap-6" aria-label="Main">
             <Link to="/" className={ICON_BUTTON_CLASS} aria-label="Home">
-              <span className="material-symbols-outlined">home</span>
+              <span className="material-symbols-outlined" aria-hidden="true">home</span>
             </Link>
 
             {NAV_ITEMS.map((item) => (
@@ -123,7 +123,7 @@ export function StoreHeader() {
                 className="w-44 border-b border-primary bg-transparent px-1 py-1 text-sm text-primary focus:outline-none"
               />
               <button type="submit" className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation`} aria-label="Submit search">
-                <span className="material-symbols-outlined">search</span>
+                <span className="material-symbols-outlined" aria-hidden="true">search</span>
               </button>
             </form>
           )}
@@ -137,11 +137,11 @@ export function StoreHeader() {
               setMenuOpen(false)
             }}
           >
-            <span className="material-symbols-outlined">{searchOpen ? 'close' : 'search'}</span>
+            <span className="material-symbols-outlined" aria-hidden="true">{searchOpen ? 'close' : 'search'}</span>
           </button>
 
           <Link to="/cart" className={`${ICON_BUTTON_CLASS} p-1.5 touch-manipulation relative`} aria-label="Cart">
-            <span className="material-symbols-outlined">shopping_bag</span>
+            <span className="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
             {itemCount > 0 && (
               <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center bg-primary text-on-primary text-[10px] rounded-full">
                 {itemCount}

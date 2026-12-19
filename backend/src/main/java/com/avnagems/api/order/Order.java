@@ -88,6 +88,9 @@ public class Order {
     @Column(name = "needs_manual_review_reason", insertable = false, updatable = false)
     private String needsManualReviewReason;
 
+    @Column(name = "clear_cart_on_paid", nullable = false)
+    private boolean clearCartOnPaid;
+
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private Instant createdAt;
 
@@ -140,6 +143,8 @@ public class Order {
     public String getCourier() { return courier; }
     public boolean isNeedsManualReview() { return needsManualReview; }
     public String getNeedsManualReviewReason() { return needsManualReviewReason; }
+    public boolean isClearCartOnPaid() { return clearCartOnPaid; }
+    public void setClearCartOnPaid(boolean clearCartOnPaid) { this.clearCartOnPaid = clearCartOnPaid; }
     public Instant getCreatedAt() { return createdAt; }
     public List<OrderItem> getItems() { return items; }
 }

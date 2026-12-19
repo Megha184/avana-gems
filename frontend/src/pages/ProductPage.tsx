@@ -118,7 +118,7 @@ export function ProductPage() {
   if (notFound)
     return (
       <div className="max-w-md mx-auto px-margin-mobile md:px-margin-desktop py-section-gap text-center min-h-[60vh] flex flex-col items-center justify-center">
-        <span className="material-symbols-outlined text-primary text-[48px] mb-4">diamond</span>
+        <span className="material-symbols-outlined text-primary text-[48px] mb-4" aria-hidden="true">diamond</span>
         <h1 className="font-headline-lg text-headline-lg text-on-surface mb-3">Product Not Found</h1>
         <p className="error font-body-lg text-body-lg text-on-surface-variant mb-8">
           This piece is no longer available or the link may be incorrect.
@@ -134,7 +134,7 @@ export function ProductPage() {
   if (loadError)
     return (
       <div className="max-w-md mx-auto px-margin-mobile md:px-margin-desktop py-section-gap text-center">
-        <span className="material-symbols-outlined text-primary text-[40px] mb-4">error</span>
+        <span className="material-symbols-outlined text-primary text-[40px] mb-4" aria-hidden="true">error</span>
         <p role="alert" className="error font-body-lg text-body-lg text-on-surface-variant mb-6">
           We couldn't load this piece right now. Please try again.
         </p>
@@ -223,9 +223,9 @@ export function ProductPage() {
       <nav className="px-margin-mobile md:px-margin-desktop pt-32 mb-8">
         <div className="flex items-center gap-2 font-label-caps text-[10px] text-outline uppercase tracking-widest">
           <Link to="/" className="hover:text-primary">Home</Link>
-          <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
           <Link to="/shop" className="hover:text-primary">Collections</Link>
-          <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
           <span className="text-on-surface">{product.name}</span>
         </div>
       </nav>
@@ -248,7 +248,7 @@ export function ProductPage() {
                   {isVid ? (
                     <>
                       <video className="w-full h-full object-cover" src={img.url} muted playsInline preload="metadata" />
-                      <span className="material-symbols-outlined absolute inset-0 m-auto w-fit h-fit text-white text-2xl drop-shadow">play_circle</span>
+                      <span className="material-symbols-outlined absolute inset-0 m-auto w-fit h-fit text-white text-2xl drop-shadow" aria-hidden="true">play_circle</span>
                     </>
                   ) : (
                     <img className="w-full h-full object-cover" src={img.url} alt={product.name} width={64} height={64} />
@@ -315,14 +315,14 @@ export function ProductPage() {
               <ul className="space-y-2">
                 {ENERGY_BENEFITS.map((benefit) => (
                   <li key={benefit.label} className="flex items-center gap-3 text-body-md text-secondary">
-                    <span className="material-symbols-outlined text-primary text-[18px]">{benefit.icon}</span>
+                    <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">{benefit.icon}</span>
                     {benefit.label}
                   </li>
                 ))}
               </ul>
             </div>
 
-            {product.variants.length > 0 && (
+            {product.variants.length > 1 && (
               <label className="block">
                 <span className="font-label-caps text-label-caps text-primary tracking-widest">Variant</span>{' '}
                 <select
@@ -351,7 +351,7 @@ export function ProductPage() {
                 role="status"
                 className="flex items-center justify-between gap-4 rounded-lg border border-emerald-accent/40 bg-emerald-accent/10 px-4 py-3 text-sm text-on-surface"
               >
-                <span>Added to your ritual bag.</span>
+                <span>Added to your cart.</span>
                 <Link to="/cart" className="font-label-caps text-label-caps text-primary underline underline-offset-4">
                   View Cart
                 </Link>
@@ -363,7 +363,7 @@ export function ProductPage() {
               disabled={!variant || variant.soldOut}
               onClick={handleAddToCart}
             >
-              Add to Ritual <span className="opacity-70 font-normal normal-case tracking-normal">(Add to Cart)</span>
+              Add to Cart
             </button>
             <button
               type="button"
@@ -371,15 +371,15 @@ export function ProductPage() {
               disabled={!variant || variant.soldOut}
               onClick={handleBuyNow}
             >
-              <span className="material-symbols-outlined">auto_awesome</span>
-              Set Your Intention <span className="opacity-70 font-normal normal-case tracking-normal">(Buy Now)</span>
+              <span className="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+              Buy Now
             </button>
           </div>
 
           <div className="mt-8 flex items-center gap-6 border-t border-outline-variant/30 pt-8">
             {TRUST_ROW.map((item) => (
               <div className="text-center" key={item.label}>
-                <span className="material-symbols-outlined text-outline text-[32px] mb-1">{item.icon}</span>
+                <span className="material-symbols-outlined text-outline text-[32px] mb-1" aria-hidden="true">{item.icon}</span>
                 <p className="text-[10px] font-label-caps text-outline">{item.label}</p>
               </div>
             ))}
@@ -433,24 +433,27 @@ export function ProductPage() {
           <details className="group py-6" open>
             <summary className="flex justify-between items-center cursor-pointer list-none">
               <span className="font-label-caps text-label-caps tracking-widest text-primary">MATERIALS</span>
-              <span className="material-symbols-outlined transition-transform duration-300 group-open:rotate-180">
+              <span className="material-symbols-outlined transition-transform duration-300 group-open:rotate-180" aria-hidden="true">
                 expand_more
               </span>
             </summary>
             <div className="pt-6 text-body-md text-on-surface-variant leading-relaxed">
-              {product.certificationLabel ?? 'Natural gemstone, ethically sourced.'}
+              {product.certificationLabel
+                ? `${product.certificationLabel} — natural gemstone selected and inspected for authenticity, colour, and quality before dispatch. Natural inclusions and slight variations are inherent to genuine earth stones.`
+                : 'Natural gemstone, ethically sourced. Natural inclusions and slight variations are inherent to genuine earth stones.'}
             </div>
           </details>
           <details className="group py-6">
             <summary className="flex justify-between items-center cursor-pointer list-none">
               <span className="font-label-caps text-label-caps tracking-widest text-primary">SIZING &amp; FIT</span>
-              <span className="material-symbols-outlined transition-transform duration-300 group-open:rotate-180">
+              <span className="material-symbols-outlined transition-transform duration-300 group-open:rotate-180" aria-hidden="true">
                 expand_more
               </span>
             </summary>
             <div className="pt-6 text-body-md text-on-surface-variant">
-              Available in {product.variants.length} size{product.variants.length === 1 ? '' : 's'} — see the
-              variant selector above for exact dimensions.
+              {product.variants.length > 1
+                ? `Available in ${product.variants.length} options — see the variant selector above for details.`
+                : `Available in one standard size (${product.variants[0]?.label ?? 'Standard'}).`}
             </div>
           </details>
           <details className="group py-6">
@@ -458,7 +461,7 @@ export function ProductPage() {
               <span className="font-label-caps text-label-caps tracking-widest text-primary">
                 CARE INSTRUCTIONS
               </span>
-              <span className="material-symbols-outlined transition-transform duration-300 group-open:rotate-180">
+              <span className="material-symbols-outlined transition-transform duration-300 group-open:rotate-180" aria-hidden="true">
                 expand_more
               </span>
             </summary>
@@ -580,13 +583,35 @@ export function ProductPage() {
           </ul>
         ) : reviews && reviews.length === 0 ? (
           <div className="bg-surface-container-low p-12 text-center">
-            <span className="material-symbols-outlined text-primary text-[40px] mb-4">reviews</span>
+            <span className="material-symbols-outlined text-primary text-[40px] mb-4" aria-hidden="true">reviews</span>
             <p className="text-body-lg text-on-surface-variant">
               No echoes yet — be the first to share yours.
             </p>
           </div>
         ) : null}
       </section>
+
+      {addedNotice && (
+        <div
+          aria-live="polite"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-50 flex items-center justify-between gap-4 rounded-xl bg-on-background text-white px-5 py-4 shadow-xl"
+        >
+          <span className="font-body-md text-sm">Added {product.name} to cart.</span>
+          <div className="flex items-center gap-3 shrink-0">
+            <Link to="/cart" className="font-label-caps text-label-caps text-primary-fixed underline underline-offset-4">
+              View Cart
+            </Link>
+            <button
+              type="button"
+              onClick={() => setAddedNotice(false)}
+              aria-label="Dismiss notification"
+              className="text-white/70 hover:text-white"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
     </article>
   )
 }

@@ -39,6 +39,7 @@ public class PaymentService {
 
     private static final String ORDER_NOT_FOUND = "ORDER_NOT_FOUND";
     private static final String PAYMENT_SIGNATURE_INVALID = "PAYMENT_SIGNATURE_INVALID";
+    private static final String PAYMENT_NOT_RETRYABLE = "PAYMENT_NOT_RETRYABLE";
     private static final String REFUND_NOT_ALLOWED = "REFUND_NOT_ALLOWED";
     private static final String PARTIAL_REFUND_NOT_SUPPORTED = "PARTIAL_REFUND_NOT_SUPPORTED";
 
@@ -113,6 +114,31 @@ public class PaymentService {
 
         return new PaymentInitResponse(
                 order.getId(), razorpayOrder.id(), props.getKeyId(), amountPaise, currency);
+    }
+
+    /**
+     * Returns the existing Razorpay checkout init fields for a PENDING_PAYMENT
+     * order owned by {@code userId}, allowing the customer to resume/retry
+     * payment from the order detail page without creating a duplicate order.
+     */
+    @Transactional(readOnly = true)
+    public PaymentInitResponse getPaymentInitForOrder(Long userId, Long orderId) {
+        PaymentOrderRepository.OrderStatusView order =
+                paymentOrderRepository.findByIdAndUserId(orderId, userId)
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.NOT_FOUND, ORDER_NOT_FOUND, "Order not found"));
+        if (!"PENDING_PAYMENT".equals(order.getStatus().name())) {
+            throw new ApiException(HttpStatus.CONFLICT, PAYMENT_NOT_RETRYABLE,
+                    "This order is no longer awaiting payment.");
+        }
+        Payment payment = paymentRepository.findByOrderId(orderId)
+                .filter(p -> p.getStatus() == PaymentStatus.CREATED
+                        || p.getStatus() == PaymentStatus.SIGNATURE_VERIFIED)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, PAYMENT_NOT_RETRYABLE,
+                        "No pending payment is available to retry for this order."));
+        long amountPaise = payment.getAmount().movePointRight(2).longValueExact();
+        return new PaymentInitResponse(
+                orderId, payment.getRazorpayOrderId(), props.getKeyId(), amountPaise, payment.getCurrency());
     }
 
     /**
@@ -226,6 +252,7 @@ public class PaymentService {
         if (flag == 1) {
             decrementStockOnce(orderId);
             redeemCouponIfPresent(orderId);
+            clearCartIfRequested(orderId);
             // Confirmation notification exactly once, inside the flag-gated
             // block. No notification infrastructure exists yet — the log line
             // is the enqueue point future tasks replace with a real channel.
@@ -485,6 +512,24 @@ public class PaymentService {
             log.error("ALERT: order {} NEEDS MANUAL REVIEW — {}", orderId, reason);
             flagManualReview(orderId, reason);
         });
+    }
+
+    /**
+     * Clears the customer's cart after an ONLINE cart-checkout order is
+     * confirmed PAID (never for buy-now orders, which have
+     * {@code clear_cart_on_paid = FALSE}).
+     */
+    private void clearCartIfRequested(Long orderId) {
+        List<Long> userIds = jdbc.queryForList(
+                "SELECT user_id FROM orders WHERE id = ? AND clear_cart_on_paid = TRUE",
+                Long.class, orderId);
+        if (userIds.isEmpty()) {
+            return;
+        }
+        jdbc.update("""
+                DELETE FROM cart_items
+                WHERE cart_id IN (SELECT id FROM carts WHERE user_id = ?)""",
+                userIds.get(0));
     }
 
     /**

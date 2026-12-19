@@ -215,6 +215,21 @@ class PaymentConfirmationTest {
     }
 
     @Test
+    void confirmsPaidAndClearsCartWhenRequested() {
+        winsGuardedTransition();
+        hasLines();
+        when(jdbc.queryForList(contains("coupon_id"), eq(Long.class), eq(ORDER_ID)))
+                .thenReturn(List.of());
+        when(jdbc.queryForList(contains("clear_cart_on_paid"), eq(Long.class), eq(ORDER_ID)))
+                .thenReturn(List.of(99L));
+        paymentRow();
+
+        service.confirmPaid(ORDER_ID, capturedPayment());
+
+        verify(jdbc).update(contains("DELETE FROM cart_items"), eq(99L));
+    }
+
+    @Test
     void failedQuietCouponRedemptionNeverFailsTheConfirmation() {
         winsGuardedTransition();
         hasLines();

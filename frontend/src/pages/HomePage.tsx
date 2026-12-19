@@ -116,7 +116,8 @@ export function HomePage() {
         body: JSON.stringify({ email: trimmed }),
       })
       if (!res.ok) {
-        setNewsletterError('Could not subscribe right now. Please try again.')
+        const body = await res.json().catch(() => null)
+        setNewsletterError(body?.message || 'Could not subscribe right now. Please try again.')
         return
       }
       setNewsletterEmail('')
@@ -178,7 +179,7 @@ export function HomePage() {
               aria-label="Previous"
               className="hidden md:flex absolute -left-4 top-1/3 z-10 w-10 h-10 items-center justify-center rounded-full bg-white shadow-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
             >
-              <span className="material-symbols-outlined">chevron_left</span>
+              <span className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
             </button>
             <button
               type="button"
@@ -186,7 +187,7 @@ export function HomePage() {
               aria-label="Next"
               className="hidden md:flex absolute -right-4 top-1/3 z-10 w-10 h-10 items-center justify-center rounded-full bg-white shadow-md text-primary hover:bg-primary hover:text-on-primary transition-colors"
             >
-              <span className="material-symbols-outlined">chevron_right</span>
+              <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
             </button>
 
             {/* Single-row, horizontally scrollable rail with snap */}
@@ -427,7 +428,7 @@ export function HomePage() {
       {testimonial && (
         <section className="py-section-gap px-margin-mobile md:px-margin-desktop bg-white relative overflow-hidden">
           <div className="max-w-4xl mx-auto text-center space-y-12">
-            <span className="material-symbols-outlined text-primary-container text-5xl">format_quote</span>
+            <span className="material-symbols-outlined text-primary-container text-5xl" aria-hidden="true">format_quote</span>
             <p className="font-headline-md text-headline-md md:text-3xl italic leading-relaxed text-on-surface">
               &ldquo;{testimonial.quote}&rdquo;
             </p>
@@ -474,7 +475,10 @@ export function HomePage() {
               aria-label="Newsletter email address"
               required
               value={newsletterEmail}
-              onChange={(e) => setNewsletterEmail(e.target.value)}
+              onChange={(e) => {
+                setNewsletterEmail(e.target.value)
+                if (newsletterError) setNewsletterError(null)
+              }}
             />
             <button
               className="font-label-caps text-label-caps text-primary tracking-widest py-4 md:px-8 hover:text-white transition-colors disabled:opacity-50"

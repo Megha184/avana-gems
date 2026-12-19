@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiClientError } from '../api/client'
 import { downloadInvoice, getOrder, type Order } from '../api/orders'
+import { getOrderPaymentInit, verifyPayment } from '../api/payments'
+import { useAuth } from '../auth/AuthContext'
+import { useCart } from '../cart/CartContext'
 import { formatInr } from '../lib/format'
+import { CheckoutError, openCheckout } from '../lib/razorpay'
 
 // Mirrors InvoiceController's CONFIRMED_STATUSES — the set of order statuses
 // the backend will actually render an invoice for.
@@ -47,11 +51,16 @@ function getOrderPlacedMessage(order: Order): string {
 export function OrderDetailPage() {
   const { id } = useParams<{ id: string }>()
   const [searchParams] = useSearchParams()
+  const { user } = useAuth()
+  const { refresh: refreshCart } = useCart()
   const justPlaced = searchParams.get('placed') === '1'
   const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [invoiceError, setInvoiceError] = useState<string | null>(null)
   const [downloadingInvoice, setDownloadingInvoice] = useState(false)
+  const [retryingPayment, setRetryingPayment] = useState(false)
+  const [paymentError, setPaymentError] = useState<string | null>(null)
+  const [paymentNotice, setPaymentNotice] = useState<string | null>(null)
 
   useEffect(() => {
     setOrder(null)
@@ -109,6 +118,46 @@ export function OrderDetailPage() {
     }
   }
 
+  const handleRetryPayment = async () => {
+    setPaymentError(null)
+    setPaymentNotice(null)
+    setRetryingPayment(true)
+    try {
+      const init = await getOrderPaymentInit(order.id)
+      const success = await openCheckout({
+        keyId: init.keyId,
+        razorpayOrderId: init.razorpayOrderId,
+        amountPaise: init.amountPaise,
+        currency: init.currency,
+        name: 'Avana Gems',
+        prefill: {
+          name: order.shipTo.name || user?.name,
+          email: user?.email,
+          contact: order.shipTo.phone,
+        },
+      })
+      await verifyPayment({
+        razorpayOrderId: success.razorpayOrderId,
+        razorpayPaymentId: success.razorpayPaymentId,
+        razorpaySignature: success.razorpaySignature,
+      })
+      setPaymentNotice('Payment submitted — we are confirming your order now.')
+      const updated = await getOrder(order.id)
+      setOrder(updated)
+      await refreshCart()
+    } catch (e) {
+      if (e instanceof CheckoutError) {
+        setPaymentError(e.message)
+      } else if (e instanceof ApiClientError) {
+        setPaymentError(e.message)
+      } else {
+        setPaymentError("We couldn't confirm your payment yet. Please check back in a moment.")
+      }
+    } finally {
+      setRetryingPayment(false)
+    }
+  }
+
   return (
     <section className="order-detail-page max-w-2xl mx-auto px-margin-mobile md:px-margin-desktop py-16 [&_.checkout-section]:border-b [&_.checkout-section]:border-outline-variant/40 [&_.checkout-section]:py-6 [&_h2]:font-headline-md [&_h2]:text-headline-md [&_h2]:text-on-surface [&_h2]:mb-4 [&_.price-row]:flex [&_.price-row]:justify-between [&_.price-row]:py-1 [&_.price-row-total]:border-t [&_.price-row-total]:border-outline-variant/40 [&_.price-row-total]:mt-2 [&_.price-row-total]:pt-2 [&_.price-row-total]:font-bold [&_.order-items-list]:list-none [&_.order-items-list]:p-0 [&_.order-item-row]:flex [&_.order-item-row]:justify-between [&_.order-item-row]:items-center [&_.order-item-row]:gap-4 [&_.order-item-row]:py-2">
       {justPlaced && (
@@ -121,13 +170,39 @@ export function OrderDetailPage() {
         Status: {formatStatus(order.status)}
       </p>
 
-      {(order.status === 'PAYMENT_FAILED' || order.status === 'PENDING_PAYMENT') && (
-        <div className="mt-3 mb-2">
+      {order.status === 'PENDING_PAYMENT' && (
+        <div className="mt-3 mb-2 space-y-2">
+          <button
+            type="button"
+            onClick={handleRetryPayment}
+            disabled={retryingPayment}
+            className="inline-block rounded-full bg-primary text-on-primary py-2.5 px-6 font-label-caps text-label-caps tracking-widest hover:opacity-95 transition-opacity disabled:opacity-50"
+          >
+            {retryingPayment ? 'Processing payment…' : 'Retry payment'}
+          </button>
+          {paymentError && (
+            <p role="alert" className="text-sm text-error">
+              {paymentError}
+            </p>
+          )}
+          {paymentNotice && (
+            <p role="status" className="text-sm text-on-surface">
+              {paymentNotice}
+            </p>
+          )}
+        </div>
+      )}
+
+      {order.status === 'PAYMENT_FAILED' && (
+        <div className="mt-3 mb-2 space-y-2">
+          <p className="font-body-md text-sm text-on-surface-variant">
+            This payment attempt did not go through. Please place a new order to complete your purchase.
+          </p>
           <Link
             to="/shop"
             className="inline-block border border-primary text-primary py-2 px-5 font-label-caps text-label-caps tracking-widest hover:bg-primary hover:text-on-primary transition-colors"
           >
-            Retry payment / Shop again
+            Shop again
           </Link>
         </div>
       )}
@@ -140,7 +215,7 @@ export function OrderDetailPage() {
             onClick={handleDownloadInvoice}
             disabled={downloadingInvoice}
           >
-            <span className="material-symbols-outlined text-[18px]">download</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
             {downloadingInvoice ? 'Downloading…' : 'Download Invoice'}
           </button>
           {invoiceError && (
@@ -188,6 +263,12 @@ export function OrderDetailPage() {
             <dt>GST (incl.)</dt>
             <dd>{formatInr(order.gstAmount)}</dd>
           </div>
+          {order.couponDiscount != null && order.couponDiscount > 0 && (
+            <div className="price-row text-primary">
+              <dt>{order.couponCode ? `Coupon (${order.couponCode})` : 'Coupon discount'}</dt>
+              <dd>-{formatInr(order.couponDiscount)}</dd>
+            </div>
+          )}
           {order.prepaidDiscount > 0 && (
             <div className="price-row text-primary">
               <dt>Prepaid discount</dt>

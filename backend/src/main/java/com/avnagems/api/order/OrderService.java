@@ -240,7 +240,8 @@ public class OrderService {
                 req.addressId(),
                 req.paymentMode(),
                 List.of(new LineToPlace(variant, req.qty())),
-                req.couponCode());
+                req.couponCode(),
+                false);
     }
 
     private Placement placeInTransaction(Long userId, PlaceOrderRequest req) {
@@ -256,13 +257,17 @@ public class OrderService {
 
         // 2. Shared placement core: address own-check, pricing, guards, order persist,
         //    coupon redemption, denormalized stock recompute.
+        boolean deferCartClear = req.paymentMode() == PaymentMode.ONLINE;
         Placement placed = persistPlacement(
-                userId, req.addressId(), req.paymentMode(), lines, req.couponCode());
+                userId, req.addressId(), req.paymentMode(), lines, req.couponCode(), deferCartClear);
 
-        // 3. Clear the cart (reloaded fresh — persistPlacement cleared the persistence
-        //    context). Cart checkout ONLY: buy-now never touches the cart. The order
-        //    carries its own line snapshot, so an ONLINE customer never rebuilds it.
-        cartService.clear(cartService.getOrCreate(userId));
+        // 3. Clear the cart immediately for COD only (reloaded fresh — persistPlacement
+        //    cleared the persistence context). For ONLINE cart checkouts, cart clearing
+        //    is deferred until PaymentService.confirmPaid so a failed or abandoned payment
+        //    never wipes out the customer's cart. Buy-now never touches the cart.
+        if (!deferCartClear) {
+            cartService.clear(cartService.getOrCreate(userId));
+        }
         return placed;
     }
 
@@ -276,7 +281,8 @@ public class OrderService {
             Long addressId,
             PaymentMode mode,
             List<LineToPlace> linesToPlace,
-            String couponCode) {
+            String couponCode,
+            boolean clearCartOnPaid) {
         // 1. Load + own-check the address (404 when missing or not owned).
         Address address = addressService.get(userId, addressId);
 
@@ -328,6 +334,7 @@ public class OrderService {
             order.setCouponCode(coupon.coupon().getCode());
         }
         order.setTotal(breakdown.total());
+        order.setClearCartOnPaid(clearCartOnPaid);
         order.setShipName(address.getName());
         order.setShipLine1(address.getLine1());
         order.setShipLine2(address.getLine2());

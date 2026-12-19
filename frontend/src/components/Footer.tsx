@@ -17,7 +17,7 @@ export function Footer() {
           </p>
           <div className="flex gap-4">
             <Link className="text-secondary hover:text-primary transition-colors" to="/philosophy" aria-label="Avana Gems Philosophy">
-              <span className="material-symbols-outlined">public</span>
+              <span className="material-symbols-outlined" aria-hidden="true">public</span>
             </Link>
             <a
               className="text-secondary hover:text-primary transition-colors"
@@ -26,7 +26,7 @@ export function Footer() {
               rel="noopener noreferrer"
               aria-label="Avana Gems on Instagram"
             >
-              <span className="material-symbols-outlined">camera</span>
+              <span className="material-symbols-outlined" aria-hidden="true">camera</span>
             </a>
           </div>
         </div>

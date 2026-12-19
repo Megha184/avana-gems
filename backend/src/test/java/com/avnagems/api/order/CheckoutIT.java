@@ -376,9 +376,9 @@ class CheckoutIT extends AbstractIntegrationTest {
         assertThat(rows.get(0).getStatus()).isEqualTo(PaymentStatus.CREATED);
         assertThat(rows.get(0).getRazorpayOrderId()).isEqualTo("order_test123");
 
-        // Cart cleared — the order carries its own line snapshot.
+        // Cart stays intact until payment is actually confirmed PAID (prevents losing cart on failed attempts).
         ResponseEntity<Map> cart = rest.exchange("/api/cart", HttpMethod.GET, auth(customerToken), Map.class);
-        assertThat((List) cart.getBody().get("items")).isEmpty();
+        assertThat((List) cart.getBody().get("items")).hasSize(1);
     }
 
     // Case 8
