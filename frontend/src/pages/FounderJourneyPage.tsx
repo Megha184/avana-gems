@@ -52,7 +52,7 @@ export function FounderJourneyPage() {
                 to be how I got there."
               </p>
               <p className="font-body-md text-body-md text-on-surface">
-                Avana Gems is the result of that search: a studio built on the belief that the jewelry we wear should
+                Avana Gems is the result of that search: a studio built on the belief that the jewellery we wear should
                 carry the same intention we bring to the rest of our lives.
               </p>
             </div>

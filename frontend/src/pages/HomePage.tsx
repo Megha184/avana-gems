@@ -138,7 +138,7 @@ export function HomePage() {
             Ethereal Craftsmanship
           </span>
           <h1 className="font-display-lg text-display-lg text-on-surface leading-tight md:text-6xl">
-            Avana Gems: Jewelry for the Divine Soul
+            Avana Gems: Jewellery for the Divine Soul
           </h1>
           <p className="font-body-lg text-body-lg text-secondary max-w-2xl mx-auto">
             Ethically sourced, energetically aligned gemstones curated to resonate with your highest vibration.
@@ -284,7 +284,7 @@ export function HomePage() {
             </div>
             <div className="space-y-6 text-secondary font-body-lg text-body-lg leading-relaxed">
               <p>
-                Avana Gems was born from the belief that jewelry should be as profound as the person wearing
+                Avana Gems was born from the belief that jewellery should be as profound as the person wearing
                 it &mdash; every piece hand-selected for its energy, provenance, and craftsmanship.
               </p>
             </div>

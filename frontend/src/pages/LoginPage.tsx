@@ -86,7 +86,7 @@ export function LoginPage() {
         </div>
         <div className="relative z-10 max-w-md">
           <h2 className="font-display-lg text-display-lg leading-tight">
-            Jewelry for the Divine Soul
+            Jewellery for the Divine Soul
           </h2>
           <p className="mt-4 font-body-lg text-body-lg text-inverse-on-surface/80">
             Ethically sourced, high-vibration gemstones — hand-crafted to resonate with your

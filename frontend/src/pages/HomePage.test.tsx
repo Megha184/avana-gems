@@ -97,7 +97,7 @@ describe('HomePage', () => {
     mockCatalog()
     vi.spyOn(content, 'getPublishedContent').mockResolvedValue({})
     renderHome()
-    expect(screen.getByText(/Avana Gems: Jewelry for the Divine Soul/i)).toBeInTheDocument()
+    expect(screen.getByText(/Avana Gems: Jewellery for the Divine Soul/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Explore Collections/i })).toHaveAttribute('href', '/shop')
     expect(screen.getByRole('link', { name: /Our Philosophy/i })).toHaveAttribute('href', '/philosophy')
   })

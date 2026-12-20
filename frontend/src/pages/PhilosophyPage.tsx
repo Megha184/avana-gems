@@ -100,7 +100,7 @@ export function PhilosophyPage() {
               Alchemy of Intention
             </h2>
             <p className="font-body-lg text-body-lg text-secondary max-w-2xl mx-auto">
-              Every piece is more than jewelry; it is a spiritual anchor, crafted through four sacred stages of
+              Every piece is more than jewellery; it is a spiritual anchor, crafted through four sacred stages of
               becoming.
             </p>
           </div>
@@ -137,7 +137,7 @@ export function PhilosophyPage() {
               <span className="font-label-caps text-label-caps text-primary mb-4 block">THE VISIONARY</span>
               <h2 className="font-display-lg text-display-lg md:text-[56px] text-on-surface mb-8">Elowen Vance</h2>
               <p className="font-body-lg text-body-lg text-secondary mb-8 leading-relaxed italic">
-                "Jewelry is the dialogue between the physical and the metaphysical."
+                "Jewellery is the dialogue between the physical and the metaphysical."
               </p>
               <p className="font-body-md text-body-md text-on-surface mb-10">
                 With over two decades of experience in gemology and ancient spiritual practices, Elowen hand-selects
