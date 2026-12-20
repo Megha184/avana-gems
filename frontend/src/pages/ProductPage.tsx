@@ -115,6 +115,23 @@ export function ProductPage() {
     }
   }, [user, product?.id])
 
+  useEffect(() => {
+    if (product) {
+      document.title = `${product.name} — Avana Gems`
+      return
+    }
+    if (notFound) {
+      document.title = 'Product Not Found — Avana Gems'
+      const meta = document.createElement('meta')
+      meta.name = 'robots'
+      meta.content = 'noindex'
+      document.head.appendChild(meta)
+      return () => {
+        meta.remove()
+      }
+    }
+  }, [product, notFound])
+
   if (notFound)
     return (
       <div className="max-w-md mx-auto px-margin-mobile md:px-margin-desktop py-section-gap text-center min-h-[60vh] flex flex-col items-center justify-center">
@@ -188,7 +205,7 @@ export function ProductPage() {
       setAddToCartError(ADD_TO_CART_ERROR_MESSAGE)
       return
     }
-    navigate(user ? '/checkout' : '/login?redirect=/checkout')
+    navigate('/checkout')
   }
 
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -251,7 +268,7 @@ export function ProductPage() {
                       <span className="material-symbols-outlined absolute inset-0 m-auto w-fit h-fit text-white text-2xl drop-shadow" aria-hidden="true">play_circle</span>
                     </>
                   ) : (
-                    <img className="w-full h-full object-cover" src={img.url} alt={product.name} width={64} height={64} />
+                    <img className="w-full h-full object-cover object-bottom" src={img.url} alt={product.name} width={64} height={64} />
                   )}
                 </button>
               )
@@ -270,7 +287,7 @@ export function ProductPage() {
                   preload="auto"
                 />
               ) : (
-                <img className="w-full h-full object-cover" src={selectedImage.url} alt={product.name} />
+                <img className="w-full h-full object-cover object-bottom" src={selectedImage.url} alt={product.name} />
               ))}
           </div>
         </div>
@@ -414,7 +431,7 @@ export function ProductPage() {
           </div>
           <div className="order-1 md:order-2 aspect-[4/5] shadow-2xl relative bg-surface-container overflow-hidden">
             {editorialImage && (
-              <img className="w-full h-full object-cover" src={editorialImage.url} alt={product.name} />
+              <img className="w-full h-full object-cover object-bottom" src={editorialImage.url} alt={product.name} />
             )}
             {product.certificationLabel && (
               <div className="absolute bottom-4 left-4 bg-primary-container text-on-primary-container px-6 py-4 shadow-lg hidden md:block">
@@ -489,7 +506,8 @@ export function ProductPage() {
         </section>
       )}
 
-      {/* Soulstar Echoes: real reviews only — never fabricated (spec §12) */}
+      {/* Soulstar Echoes: real reviews only — hidden when empty and no review can be posted */}
+      {(reviewableItem !== null || (reviews !== null && reviews.length > 0)) && (
       <section className="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop py-section-gap">
         <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
           <div>
@@ -566,7 +584,7 @@ export function ProductPage() {
           </form>
         )}
 
-        {reviews && reviews.length > 0 ? (
+        {reviews && reviews.length > 0 && (
           <ul className="space-y-8">
             {reviews.map((review) => (
               <li key={review.id} className="bg-surface-container-low p-8">
@@ -581,15 +599,9 @@ export function ProductPage() {
               </li>
             ))}
           </ul>
-        ) : reviews && reviews.length === 0 ? (
-          <div className="bg-surface-container-low p-12 text-center">
-            <span className="material-symbols-outlined text-primary text-[40px] mb-4" aria-hidden="true">reviews</span>
-            <p className="text-body-lg text-on-surface-variant">
-              No echoes yet — be the first to share yours.
-            </p>
-          </div>
-        ) : null}
+        )}
       </section>
+      )}
 
       {addedNotice && (
         <div

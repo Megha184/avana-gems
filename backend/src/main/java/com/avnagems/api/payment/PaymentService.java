@@ -4,7 +4,9 @@ import com.avnagems.api.common.ApiException;
 import com.avnagems.api.coupon.CouponRepository;
 import com.avnagems.api.coupon.CouponService;
 import com.avnagems.api.notification.WhatsAppNotificationService;
+import com.avnagems.api.order.GuestTokenUtil;
 import com.avnagems.api.order.Order;
+import com.avnagems.api.order.dto.GuestCheckoutDtos;
 import com.avnagems.api.payment.dto.CapturedPayment;
 import com.avnagems.api.payment.dto.PaymentInitResponse;
 import com.avnagems.api.payment.dto.RefundInfo;
@@ -139,6 +141,61 @@ public class PaymentService {
         long amountPaise = payment.getAmount().movePointRight(2).longValueExact();
         return new PaymentInitResponse(
                 orderId, payment.getRazorpayOrderId(), props.getKeyId(), amountPaise, payment.getCurrency());
+    }
+
+    /** Returns Razorpay checkout init fields for a guest's PENDING_PAYMENT order. */
+    @Transactional(readOnly = true)
+    public PaymentInitResponse getGuestPaymentInit(Long orderId, String guestToken) {
+        verifyGuestOrderToken(orderId, guestToken);
+        String status = currentStatus(orderId);
+        if (!"PENDING_PAYMENT".equals(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, PAYMENT_NOT_RETRYABLE,
+                    "This order is no longer awaiting payment.");
+        }
+        Payment payment = paymentRepository.findByOrderId(orderId)
+                .filter(p -> p.getStatus() == PaymentStatus.CREATED
+                        || p.getStatus() == PaymentStatus.SIGNATURE_VERIFIED)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, PAYMENT_NOT_RETRYABLE,
+                        "No pending payment is available to retry for this order."));
+        long amountPaise = payment.getAmount().movePointRight(2).longValueExact();
+        return new PaymentInitResponse(
+                orderId, payment.getRazorpayOrderId(), props.getKeyId(), amountPaise, payment.getCurrency());
+    }
+
+    /** Provisional payment verification for a guest order using its constant-time token. */
+    @Transactional
+    public VerifyResult verifyGuest(GuestCheckoutDtos.VerifyPaymentRequest req) {
+        verifyGuestOrderToken(req.orderId(), req.guestToken());
+        Payment payment = paymentRepository.findByRazorpayOrderId(req.razorpayOrderId())
+                .filter(p -> p.getOrderId().equals(req.orderId()))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, ORDER_NOT_FOUND, "Order not found"));
+
+        boolean valid = signatureVerifier.verifyPaymentSignature(
+                req.razorpayOrderId(), req.razorpayPaymentId(), req.razorpaySignature());
+        if (!valid) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    PAYMENT_SIGNATURE_INVALID, "Payment signature verification failed");
+        }
+
+        if (payment.getStatus() == PaymentStatus.CREATED
+                || payment.getStatus() == PaymentStatus.SIGNATURE_VERIFIED) {
+            payment.setRazorpayPaymentId(req.razorpayPaymentId());
+            payment.setStatus(PaymentStatus.SIGNATURE_VERIFIED);
+            payment.setUpdatedAt(Instant.now());
+            paymentRepository.save(payment);
+        }
+
+        return new VerifyResult(currentStatus(req.orderId()));
+    }
+
+    private void verifyGuestOrderToken(Long orderId, String guestToken) {
+        List<String> hashes = jdbc.queryForList(
+                "SELECT guest_token_hash FROM orders WHERE id = ? AND user_id IS NULL",
+                String.class, orderId);
+        if (hashes.isEmpty() || !GuestTokenUtil.matches(guestToken, hashes.get(0))) {
+            throw new ApiException(HttpStatus.NOT_FOUND, ORDER_NOT_FOUND, "Order not found");
+        }
     }
 
     /**

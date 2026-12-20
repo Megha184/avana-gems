@@ -227,14 +227,15 @@ describe('ProductPage', () => {
       ).toBeInTheDocument()
     })
 
-    it('shows an honest empty state when there are no reviews', async () => {
+    it('hides Soulstar Echoes when there are no reviews and no reviewable item', async () => {
       vi.spyOn(catalog, 'getProduct').mockResolvedValue(detail)
       vi.spyOn(reviewsApi, 'listProductReviews').mockResolvedValue([])
 
       renderAt('amethyst-cluster')
 
       await waitFor(() => expect(screen.getByRole('heading', { name: 'Amethyst Cluster' })).toBeInTheDocument())
-      expect(screen.getByText(/no echoes yet/i)).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: /soulstar echoes/i })).not.toBeInTheDocument()
+      expect(screen.queryByText(/no echoes yet/i)).not.toBeInTheDocument()
       // Never fabricate reviews to fill the empty state.
       expect(screen.queryByText('Absolutely radiant')).not.toBeInTheDocument()
     })

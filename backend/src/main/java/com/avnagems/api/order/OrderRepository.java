@@ -29,4 +29,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             + "com.avnagems.api.order.OrderStatus.PAYMENT_FAILED, "
             + "com.avnagems.api.order.OrderStatus.EXPIRED)")
     long countCouponUsesByUser(@Param("userId") Long userId, @Param("couponId") Long couponId);
+
+    @Query("SELECT COUNT(o) FROM Order o WHERE LOWER(o.guestEmail) = LOWER(:email) AND o.couponId = :couponId "
+            + "AND o.status NOT IN (com.avnagems.api.order.OrderStatus.CANCELLED, "
+            + "com.avnagems.api.order.OrderStatus.PAYMENT_FAILED, "
+            + "com.avnagems.api.order.OrderStatus.EXPIRED)")
+    long countCouponUsesByGuestEmail(@Param("email") String email, @Param("couponId") Long couponId);
 }

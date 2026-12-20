@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiClientError } from '../api/client'
-import { downloadInvoice, getOrder, type Order } from '../api/orders'
-import { getOrderPaymentInit, verifyPayment } from '../api/payments'
+import { downloadGuestInvoice, downloadInvoice, getGuestOrder, getOrder, type Order } from '../api/orders'
+import { getGuestOrderPaymentInit, getOrderPaymentInit, verifyGuestPayment, verifyPayment } from '../api/payments'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { formatInr } from '../lib/format'
@@ -48,12 +48,13 @@ function getOrderPlacedMessage(order: Order): string {
   return order.status === 'PENDING_PAYMENT' ? ONLINE_PENDING_PAYMENT_MESSAGE : ONLINE_PAID_MESSAGE
 }
 
-export function OrderDetailPage() {
+export function OrderDetailPage({ guest = false }: { guest?: boolean }) {
   const { id } = useParams<{ id: string }>()
   const [searchParams] = useSearchParams()
   const { user } = useAuth()
-  const { refresh: refreshCart } = useCart()
+  const { refresh: refreshCart, clearGuestCart } = useCart()
   const justPlaced = searchParams.get('placed') === '1'
+  const guestToken = guest ? (searchParams.get('token') ?? '') : ''
   const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [invoiceError, setInvoiceError] = useState<string | null>(null)
@@ -66,11 +67,12 @@ export function OrderDetailPage() {
     setOrder(null)
     setError(null)
     const orderId = Number(id)
-    if (!id || Number.isNaN(orderId)) {
+    if (!id || Number.isNaN(orderId) || (guest && !guestToken)) {
       setError('Order not found.')
       return
     }
-    getOrder(orderId)
+    const load = guest ? getGuestOrder(orderId, guestToken) : getOrder(orderId)
+    load
       .then(setOrder)
       .catch((e) => {
         if (e instanceof ApiClientError && e.status === 404) {
@@ -79,7 +81,7 @@ export function OrderDetailPage() {
           setError('Something went wrong loading this order.')
         }
       })
-  }, [id])
+  }, [id, guest, guestToken])
 
   if (error) {
     return (
@@ -103,7 +105,9 @@ export function OrderDetailPage() {
     setInvoiceError(null)
     setDownloadingInvoice(true)
     try {
-      const blob = await downloadInvoice(order.id)
+      const blob = guest
+        ? await downloadGuestInvoice(order.id, guestToken)
+        : await downloadInvoice(order.id)
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
@@ -123,7 +127,9 @@ export function OrderDetailPage() {
     setPaymentNotice(null)
     setRetryingPayment(true)
     try {
-      const init = await getOrderPaymentInit(order.id)
+      const init = guest
+        ? await getGuestOrderPaymentInit(order.id, guestToken)
+        : await getOrderPaymentInit(order.id)
       const success = await openCheckout({
         keyId: init.keyId,
         razorpayOrderId: init.razorpayOrderId,
@@ -136,15 +142,29 @@ export function OrderDetailPage() {
           contact: order.shipTo.phone,
         },
       })
-      await verifyPayment({
-        razorpayOrderId: success.razorpayOrderId,
-        razorpayPaymentId: success.razorpayPaymentId,
-        razorpaySignature: success.razorpaySignature,
-      })
-      setPaymentNotice('Payment submitted — we are confirming your order now.')
-      const updated = await getOrder(order.id)
-      setOrder(updated)
-      await refreshCart()
+      if (guest) {
+        await verifyGuestPayment({
+          orderId: order.id,
+          guestToken,
+          razorpayOrderId: success.razorpayOrderId,
+          razorpayPaymentId: success.razorpayPaymentId,
+          razorpaySignature: success.razorpaySignature,
+        })
+        setPaymentNotice('Payment submitted — we are confirming your order now.')
+        const updated = await getGuestOrder(order.id, guestToken)
+        setOrder(updated)
+        clearGuestCart?.()
+      } else {
+        await verifyPayment({
+          razorpayOrderId: success.razorpayOrderId,
+          razorpayPaymentId: success.razorpayPaymentId,
+          razorpaySignature: success.razorpaySignature,
+        })
+        setPaymentNotice('Payment submitted — we are confirming your order now.')
+        const updated = await getOrder(order.id)
+        setOrder(updated)
+        await refreshCart()
+      }
     } catch (e) {
       if (e instanceof CheckoutError) {
         setPaymentError(e.message)
@@ -163,6 +183,11 @@ export function OrderDetailPage() {
       {justPlaced && (
         <p className="order-placed-banner rounded-xl border border-emerald-accent/40 bg-emerald-accent/10 px-5 py-4 font-body-md text-on-surface mb-6">
           {getOrderPlacedMessage(order)}
+          {guest && (
+            <span className="block text-sm text-on-surface-variant mt-1">
+              Bookmark this link to check your order status or download your invoice later.
+            </span>
+          )}
         </p>
       )}
       <h1 className="font-headline-lg text-headline-lg text-on-surface">Order #{order.id}</h1>

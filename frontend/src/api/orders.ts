@@ -147,3 +147,63 @@ export async function downloadInvoice(id: number): Promise<Blob> {
   }
   return res.blob()
 }
+
+export interface GuestItemInput {
+  variantId: number
+  qty: number
+}
+
+export interface GuestAddressInput {
+  name: string
+  line1: string
+  line2?: string
+  city: string
+  state: string
+  pincode: string
+  phone: string
+}
+
+export interface GuestOrderCreateResponse {
+  order: Order
+  payment?: PaymentInit
+  guestToken: string
+}
+
+export function getGuestQuote(
+  items: GuestItemInput[],
+  paymentMode: PaymentMode,
+  couponCode?: string,
+): Promise<CheckoutQuote> {
+  return api<CheckoutQuote>('/api/guest/checkout/quote', {
+    method: 'POST',
+    body: couponCode ? { items, paymentMode, couponCode } : { items, paymentMode },
+  })
+}
+
+export function placeGuestOrder(
+  email: string,
+  address: GuestAddressInput,
+  items: GuestItemInput[],
+  paymentMode: PaymentMode,
+  couponCode?: string,
+): Promise<GuestOrderCreateResponse> {
+  return api<GuestOrderCreateResponse>('/api/guest/orders', {
+    method: 'POST',
+    body: couponCode
+      ? { email, address, items, paymentMode, couponCode }
+      : { email, address, items, paymentMode },
+  })
+}
+
+export function getGuestOrder(id: number, token: string): Promise<Order> {
+  return api<Order>(`/api/guest/orders/${id}?token=${encodeURIComponent(token)}`)
+}
+
+export async function downloadGuestInvoice(id: number, token: string): Promise<Blob> {
+  const res = await fetch(`/api/guest/orders/${id}/invoice?token=${encodeURIComponent(token)}`)
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ code: 'UNKNOWN', message: res.statusText }))
+    throw new ApiClientError(body.code ?? 'UNKNOWN', body.message ?? '', res.status)
+  }
+  return res.blob()
+}

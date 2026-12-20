@@ -397,4 +397,56 @@ describe('CheckoutPage', () => {
       expect(navigateMock).not.toHaveBeenCalled()
     })
   })
+
+  describe('guest checkout', () => {
+    it('allows a guest to place a COD order without signing in', async () => {
+      const clearGuestCart = vi.fn()
+      vi.spyOn(authContext, 'useAuth').mockReturnValue({
+        user: null,
+        loading: false,
+        login: vi.fn(),
+        register: vi.fn(),
+        logout: vi.fn(),
+      })
+      vi.spyOn(cartContext, 'useCart').mockReturnValue({
+        cart: { items: [{ variantId: 10, productName: 'Amethyst', productSlug: 'amethyst', variantLabel: 'Small', sku: 'AM-S', unitMrp: 1000, unitSellingPrice: 1000, qty: 1, stockQty: 5, lineTotal: 1000, inStock: true }], itemCount: 1, subtotal: 1000 },
+        itemCount: 1,
+        loading: false,
+        refresh: refreshMock,
+        add: vi.fn(),
+        update: vi.fn(),
+        remove: vi.fn(),
+        clearGuestCart,
+      })
+      vi.spyOn(ordersApi, 'getGuestQuote').mockResolvedValue(quote)
+      const placeGuestSpy = vi.spyOn(ordersApi, 'placeGuestOrder').mockResolvedValue({
+        order: { ...placedOrder, id: 88 },
+        guestToken: 'tok_abc123',
+      })
+
+      renderPage()
+      await waitFor(() => expect(screen.getByText(/checking out as a guest/i)).toBeInTheDocument())
+      await userEvent.type(screen.getByLabelText(/email address/i), 'guest@example.com')
+      await userEvent.type(screen.getByLabelText(/full name/i), 'Guest Buyer')
+      await userEvent.type(screen.getByLabelText(/address line 1/i), '10 MG Road')
+      await userEvent.type(screen.getByLabelText(/^city/i), 'Pune')
+      await userEvent.type(screen.getByLabelText(/^state/i), 'Maharashtra')
+      await userEvent.type(screen.getByLabelText(/pincode/i), '411001')
+      await userEvent.type(screen.getByLabelText(/phone/i), '9876543210')
+
+      await userEvent.click(screen.getByRole('button', { name: /place order/i }))
+
+      await waitFor(() =>
+        expect(placeGuestSpy).toHaveBeenCalledWith(
+          'guest@example.com',
+          expect.objectContaining({ name: 'Guest Buyer', pincode: '411001', phone: '9876543210' }),
+          [{ variantId: 10, qty: 1 }],
+          'COD',
+          undefined,
+        ),
+      )
+      expect(clearGuestCart).toHaveBeenCalled()
+      expect(navigateMock).toHaveBeenCalledWith('/guest/orders/88?token=tok_abc123&placed=1')
+    })
+  })
 })

@@ -10,7 +10,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
       <div className="relative aspect-[4/5] overflow-hidden bg-surface-container-low rounded-lg mb-4 hover-gold-grow">
         {product.imageUrl && (
           <img
-            className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-105"
+            className="object-cover object-bottom w-full h-full transition-transform duration-700 group-hover:scale-105"
             src={product.imageUrl}
             alt={product.name}
             loading="lazy"

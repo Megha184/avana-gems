@@ -22,6 +22,7 @@ import com.avnagems.api.order.dto.AdminOrderDetailDto;
 import com.avnagems.api.order.dto.AdminOrderSummaryDto;
 import com.avnagems.api.order.dto.BuyNowRequest;
 import com.avnagems.api.order.dto.CheckoutQuoteDto;
+import com.avnagems.api.order.dto.GuestCheckoutDtos;
 import com.avnagems.api.order.dto.OrderCreateResult;
 import com.avnagems.api.order.dto.OrderDto;
 import com.avnagems.api.order.dto.OrderItemDto;
@@ -133,6 +134,112 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
+    public CheckoutQuoteDto quoteGuest(GuestCheckoutDtos.QuoteRequest req) {
+        List<LineToPlace> resolved = resolveActiveVariants(req.items());
+        List<PricedLine> lines = resolved.stream()
+                .map(l -> new PricedLine(
+                        l.variant().getSellingPrice(),
+                        l.qty(),
+                        l.variant().getProduct().getTaxCategory()))
+                .toList();
+        CouponApplication coupon = evaluateCoupon(null, null, req.couponCode(), lines, false);
+        PriceBreakdown breakdown = pricingService.quote(lines, req.paymentMode(), coupon);
+        List<CartItemDto> items = resolved.stream().map(OrderService::toGuestCartItemDto).toList();
+        return new CheckoutQuoteDto(items, breakdown);
+    }
+
+    /**
+     * Places a guest order (userId = null) reusing the exact same server-side
+     * pricing, COD cap, atomic stock decrement, and coupon redemption core.
+     * Returns a one-time 256-bit guestToken (only its SHA-256 hash is stored).
+     */
+    public GuestCheckoutDtos.OrderCreateResult placeGuestOrder(GuestCheckoutDtos.PlaceOrderRequest req) {
+        String rawToken = GuestTokenUtil.generateToken();
+        String tokenHash = GuestTokenUtil.hashToken(rawToken);
+        String normalizedEmail = req.email().trim().toLowerCase(java.util.Locale.ROOT);
+        Placement placed = transactionTemplate.execute(status -> {
+            List<LineToPlace> lines = resolveActiveVariants(req.items());
+            GuestCheckoutDtos.AddressInput addr = req.address();
+            ShipSnapshot ship = new ShipSnapshot(
+                    addr.name().trim(),
+                    addr.line1().trim(),
+                    addr.line2() == null || addr.line2().isBlank() ? null : addr.line2().trim(),
+                    addr.city().trim(),
+                    addr.state().trim(),
+                    addr.pincode().trim(),
+                    addr.phone().trim());
+            return persistPlacement(
+                    null,
+                    normalizedEmail,
+                    tokenHash,
+                    ship,
+                    req.paymentMode(),
+                    lines,
+                    req.couponCode(),
+                    false);
+        });
+        PaymentInitResponse init = req.paymentMode() == PaymentMode.ONLINE
+                ? paymentService.initForOrder(placed.order())
+                : null;
+        return new GuestCheckoutDtos.OrderCreateResult(placed.dto(), init, rawToken);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderDto getGuestOrder(Long orderId, String guestToken) {
+        return toDto(loadGuestOrderEntity(orderId, guestToken));
+    }
+
+    /** Loads and constant-time-authorizes a guest order; collapses missing/mismatch into 404. */
+    @Transactional(readOnly = true)
+    public Order loadGuestOrderEntity(Long orderId, String guestToken) {
+        Order order = orderRepository.findById(orderId)
+                .filter(o -> o.getUserId() == null && GuestTokenUtil.matches(guestToken, o.getGuestTokenHash()))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, ORDER_NOT_FOUND, "Order not found"));
+        // Touch items so callers rendering PDFs outside the TX have them initialized.
+        order.getItems().size();
+        return order;
+    }
+
+    private List<LineToPlace> resolveActiveVariants(List<GuestCheckoutDtos.ItemInput> items) {
+        List<LineToPlace> lines = new ArrayList<>();
+        for (GuestCheckoutDtos.ItemInput item : items) {
+            if (item.qty() < 1) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, INVALID_QTY,
+                        "qty must be greater than 0");
+            }
+            ProductVariant variant = variantRepository.findById(item.variantId())
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.NOT_FOUND, VARIANT_NOT_FOUND, "Variant not found"));
+            if (!variant.getProduct().isActive()) {
+                throw new ApiException(HttpStatus.NOT_FOUND, VARIANT_NOT_FOUND, "Variant not found");
+            }
+            lines.add(new LineToPlace(variant, item.qty()));
+        }
+        return lines;
+    }
+
+    private static CartItemDto toGuestCartItemDto(LineToPlace line) {
+        ProductVariant v = line.variant();
+        Product p = v.getProduct();
+        BigDecimal lineTotal = v.getSellingPrice()
+                .multiply(BigDecimal.valueOf(line.qty()))
+                .setScale(2, RoundingMode.HALF_UP);
+        return new CartItemDto(
+                v.getId(),
+                p.getName(),
+                p.getSlug(),
+                v.getLabel(),
+                v.getSku(),
+                v.getMrp(),
+                v.getSellingPrice(),
+                line.qty(),
+                v.getStockQty(),
+                lineTotal,
+                v.getStockQty() >= line.qty());
+    }
+
+    @Transactional(readOnly = true)
     public CheckoutQuoteDto quote(Long userId, PaymentMode mode, String couponCode) {
         // Read-only: must NOT create a cart. findForPricing returns the existing cart or a
         // transient empty one (no insert). Both priced lines and returned items come from it.
@@ -141,7 +248,7 @@ public class OrderService {
         // At most one coupon per quote; evaluated without redeeming (used_count untouched)
         // and without the exhaustion gate — a quote still shows the discount for an
         // exhausted coupon (Requirement 3.10); only placement blocks with COUPON_EXHAUSTED.
-        CouponApplication coupon = evaluateCoupon(userId, couponCode, lines, false);
+        CouponApplication coupon = evaluateCoupon(userId, null, couponCode, lines, false);
         PriceBreakdown breakdown = pricingService.quote(lines, mode, coupon);
         List<CartItemDto> items = CartService.toDto(cart).items();
         return new CheckoutQuoteDto(items, breakdown);
@@ -237,7 +344,9 @@ public class OrderService {
         }
         return persistPlacement(
                 userId,
-                req.addressId(),
+                null,
+                null,
+                toShipSnapshot(addressService.get(userId, req.addressId())),
                 req.paymentMode(),
                 List.of(new LineToPlace(variant, req.qty())),
                 req.couponCode(),
@@ -257,9 +366,10 @@ public class OrderService {
 
         // 2. Shared placement core: address own-check, pricing, guards, order persist,
         //    coupon redemption, denormalized stock recompute.
+        Address address = addressService.get(userId, req.addressId());
         boolean deferCartClear = req.paymentMode() == PaymentMode.ONLINE;
         Placement placed = persistPlacement(
-                userId, req.addressId(), req.paymentMode(), lines, req.couponCode(), deferCartClear);
+                userId, null, null, toShipSnapshot(address), req.paymentMode(), lines, req.couponCode(), deferCartClear);
 
         // 3. Clear the cart immediately for COD only (reloaded fresh — persistPlacement
         //    cleared the persistence context). For ONLINE cart checkouts, cart clearing
@@ -271,21 +381,31 @@ public class OrderService {
         return placed;
     }
 
+    private static ShipSnapshot toShipSnapshot(Address address) {
+        return new ShipSnapshot(
+                address.getName(),
+                address.getLine1(),
+                address.getLine2(),
+                address.getCity(),
+                address.getState(),
+                address.getPincode(),
+                address.getPhone());
+    }
+
     /**
-     * Shared placement core for cart checkout and buy-now. Runs inside the caller's
-     * placement transaction: any thrown rejection rolls back every write (order,
-     * lines, stock decrements, coupon redemption) atomically.
+     * Shared placement core for cart checkout, buy-now, and guest checkout. Runs inside
+     * the caller's placement transaction: any thrown rejection rolls back every write
+     * (order, lines, stock decrements, coupon redemption) atomically.
      */
     private Placement persistPlacement(
             Long userId,
-            Long addressId,
+            String guestEmail,
+            String guestTokenHash,
+            ShipSnapshot ship,
             PaymentMode mode,
             List<LineToPlace> linesToPlace,
             String couponCode,
             boolean clearCartOnPaid) {
-        // 1. Load + own-check the address (404 when missing or not owned).
-        Address address = addressService.get(userId, addressId);
-
         boolean cod = mode == PaymentMode.COD;
 
         // 2. Price the lines with live variant prices read in THIS transaction; the
@@ -297,7 +417,7 @@ public class OrderService {
                     line.qty(),
                     line.variant().getProduct().getTaxCategory()));
         }
-        CouponApplication coupon = evaluateCoupon(userId, couponCode, lines, true);
+        CouponApplication coupon = evaluateCoupon(userId, guestEmail, couponCode, lines, true);
         PriceBreakdown breakdown = pricingService.quote(lines, mode, coupon);
 
         if (cod) {
@@ -321,6 +441,8 @@ public class OrderService {
         // 5. Build + save the order with snapshotted lines.
         Order order = new Order();
         order.setUserId(userId);
+        order.setGuestEmail(guestEmail);
+        order.setGuestTokenHash(guestTokenHash);
         order.setStatus(cod ? OrderStatus.COD_CONFIRMED : OrderStatus.PENDING_PAYMENT);
         order.setPaymentMode(mode);
         order.setSubtotal(breakdown.subtotal());
@@ -335,13 +457,13 @@ public class OrderService {
         }
         order.setTotal(breakdown.total());
         order.setClearCartOnPaid(clearCartOnPaid);
-        order.setShipName(address.getName());
-        order.setShipLine1(address.getLine1());
-        order.setShipLine2(address.getLine2());
-        order.setShipCity(address.getCity());
-        order.setShipState(address.getState());
-        order.setShipPincode(address.getPincode());
-        order.setShipPhone(address.getPhone());
+        order.setShipName(ship.name());
+        order.setShipLine1(ship.line1());
+        order.setShipLine2(ship.line2());
+        order.setShipCity(ship.city());
+        order.setShipState(ship.state());
+        order.setShipPincode(ship.pincode());
+        order.setShipPhone(ship.phone());
 
         Set<Long> affectedProductIds = new LinkedHashSet<>();
         for (LineToPlace line : linesToPlace) {
@@ -412,7 +534,8 @@ public class OrderService {
      *                     enforced), {@code false} for the quote path (Requirement 3.10:
      *                     the discount is still computed for an exhausted coupon)
      */
-    private CouponApplication evaluateCoupon(Long userId, String couponCode, List<PricedLine> lines, boolean forPlacement) {
+    private CouponApplication evaluateCoupon(
+            Long userId, String guestEmail, String couponCode, List<PricedLine> lines, boolean forPlacement) {
         if (couponCode == null || couponCode.isBlank()) {
             return null;
         }
@@ -427,10 +550,16 @@ public class OrderService {
                 ? couponService.evaluate(couponCode, normalizedSubtotal)
                 : couponService.evaluateForQuote(couponCode, normalizedSubtotal);
         Integer perUserLimit = app.coupon().getPerUserLimit();
-        if (userId != null && perUserLimit != null
-                && orderRepository.countCouponUsesByUser(userId, app.coupon().getId()) >= perUserLimit) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "COUPON_USER_LIMIT_REACHED",
-                    "You have already used this coupon the maximum number of times");
+        if (perUserLimit != null) {
+            long used = userId != null
+                    ? orderRepository.countCouponUsesByUser(userId, app.coupon().getId())
+                    : (guestEmail != null && !guestEmail.isBlank()
+                            ? orderRepository.countCouponUsesByGuestEmail(guestEmail, app.coupon().getId())
+                            : 0L);
+            if (used >= perUserLimit) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "COUPON_USER_LIMIT_REACHED",
+                        "You have already used this coupon the maximum number of times");
+            }
         }
         return app;
     }
@@ -490,8 +619,11 @@ public class OrderService {
         return Math.min(size, MAX_ADMIN_PAGE_SIZE);
     }
 
-    private String emailFor(Long userId) {
-        return userRepository.findById(userId).map(User::getEmail).orElse(null);
+    private String emailFor(Order order) {
+        if (order.getUserId() == null) {
+            return order.getGuestEmail();
+        }
+        return userRepository.findById(order.getUserId()).map(User::getEmail).orElse(null);
     }
 
     private AdminOrderSummaryDto toAdminSummary(Order order) {
@@ -501,7 +633,7 @@ public class OrderService {
                 order.getPaymentMode().name(),
                 order.getTotal(),
                 order.getItems().size(),
-                emailFor(order.getUserId()),
+                emailFor(order),
                 order.getCreatedAt());
     }
 
@@ -519,7 +651,7 @@ public class OrderService {
                 dto.total(),
                 dto.shipTo(),
                 dto.items(),
-                emailFor(order.getUserId()),
+                emailFor(order),
                 order.getTrackingRef(),
                 order.getCourier(),
                 order.isNeedsManualReview(),
@@ -940,6 +1072,10 @@ public class OrderService {
      * selling price is live) plus the ordered quantity. Source-agnostic — built from
      * cart items (cart checkout) or a single variant lookup (buy-now).
      */
+    private record ShipSnapshot(
+            String name, String line1, String line2, String city, String state, String pincode, String phone) {
+    }
+
     private record LineToPlace(ProductVariant variant, int qty) {
     }
 }

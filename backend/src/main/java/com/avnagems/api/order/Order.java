@@ -14,8 +14,14 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private Long userId;
+
+    @Column(name = "guest_email", length = 255)
+    private String guestEmail;
+
+    @Column(name = "guest_token_hash", length = 64)
+    private String guestTokenHash;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -105,6 +111,10 @@ public class Order {
     public Long getId() { return id; }
     public Long getUserId() { return userId; }
     public void setUserId(Long userId) { this.userId = userId; }
+    public String getGuestEmail() { return guestEmail; }
+    public void setGuestEmail(String guestEmail) { this.guestEmail = guestEmail; }
+    public String getGuestTokenHash() { return guestTokenHash; }
+    public void setGuestTokenHash(String guestTokenHash) { this.guestTokenHash = guestTokenHash; }
     public OrderStatus getStatus() { return status; }
     public void setStatus(OrderStatus status) { this.status = status; }
     public PaymentMode getPaymentMode() { return paymentMode; }

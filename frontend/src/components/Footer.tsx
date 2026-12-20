@@ -56,14 +56,28 @@ export function Footer() {
           <p className="font-body-md text-body-md text-on-surface-variant">
             Vibrate with us in the digital realm for daily inspiration and crystal rituals.
           </p>
-          <a
-            href="https://www.instagram.com/avanagems/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 font-label-caps text-label-caps text-primary hover:underline underline-offset-4"
-          >
-            Instagram · @avanagems →
-          </a>
+          <div className="flex flex-col items-start gap-2.5">
+            <a
+              href="https://www.instagram.com/avanagems/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 font-label-caps text-label-caps text-primary hover:underline underline-offset-4"
+            >
+              Instagram · @avanagems →
+            </a>
+            <a
+              href="mailto:avanagems@gmail.com"
+              className="font-body-md text-sm text-on-surface-variant hover:text-primary transition-colors"
+            >
+              avanagems@gmail.com
+            </a>
+            <Link
+              to="/contact"
+              className="font-label-caps text-label-caps text-secondary hover:text-primary underline underline-offset-4"
+            >
+              Send us a message
+            </Link>
+          </div>
         </div>
       </div>
 

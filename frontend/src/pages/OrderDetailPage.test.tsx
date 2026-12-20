@@ -235,4 +235,26 @@ describe('OrderDetailPage discounts and payment retry', () => {
       razorpaySignature: 'sig_retry',
     })
   })
+
+  it('loads a guest order via query token and downloads invoice using the guest endpoint', async () => {
+    const guestOrderSpy = vi.spyOn(ordersApi, 'getGuestOrder').mockResolvedValue(order)
+    const guestInvoiceSpy = vi
+      .spyOn(ordersApi, 'downloadGuestInvoice')
+      .mockResolvedValue(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    render(
+      <MemoryRouter initialEntries={['/guest/orders/42?token=tok_xyz&placed=1']}>
+        <Routes>
+          <Route path="/guest/orders/:id" element={<OrderDetailPage guest />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await waitFor(() => expect(guestOrderSpy).toHaveBeenCalledWith(42, 'tok_xyz'))
+    expect(screen.getByText(/bookmark this link/i)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /download invoice/i }))
+    await waitFor(() => expect(guestInvoiceSpy).toHaveBeenCalledWith(42, 'tok_xyz'))
+  })
 })

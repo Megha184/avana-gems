@@ -27,6 +27,9 @@ public class SecurityConfig {
     private static final String PATH_QUIZ_SUBMIT = "/api/quiz/submit";
     private static final String PATH_ANALYTICS_VISIT = "/api/analytics/visit";
     private static final String PATH_NEWSLETTER_SUBSCRIBE = "/api/newsletter/subscribe";
+    private static final String PATH_CONTACT = "/api/contact";
+    private static final String PATH_SITEMAP = "/sitemap.xml";
+    private static final String PATH_GUEST = "/api/guest/**";
     private static final String PATH_PAYMENT_WEBHOOK = "/api/payments/webhook";
     private static final String PATH_ADMIN = "/api/admin/**";
     private static final String PATH_MEDIA = "/media/**";
@@ -57,8 +60,11 @@ public class SecurityConfig {
                         // Public journal/blog reads.
                         .requestMatchers(HttpMethod.GET, PATH_BLOG).permitAll()
                         // Public quiz: read the active quiz and submit answers (no auth).
-                        .requestMatchers(HttpMethod.GET, PATH_QUIZ).permitAll()
-                        .requestMatchers(HttpMethod.POST, PATH_QUIZ_SUBMIT, PATH_ANALYTICS_VISIT, PATH_NEWSLETTER_SUBSCRIBE).permitAll()
+                        .requestMatchers(HttpMethod.GET, PATH_QUIZ, PATH_SITEMAP).permitAll()
+                        .requestMatchers(HttpMethod.POST, PATH_QUIZ_SUBMIT, PATH_ANALYTICS_VISIT, PATH_NEWSLETTER_SUBSCRIBE, PATH_CONTACT).permitAll()
+                        // Public guest checkout endpoints; per-order reads/actions require a
+                        // constant-time-verified 256-bit guest token.
+                        .requestMatchers(PATH_GUEST).permitAll()
                         // Admin-uploaded media is publicly readable (product images/videos).
                         .requestMatchers(HttpMethod.GET, PATH_MEDIA).permitAll()
                         // Razorpay webhook is unauthenticated; its security is the

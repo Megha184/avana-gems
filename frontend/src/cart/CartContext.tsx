@@ -19,6 +19,7 @@ interface CartContextValue {
   add: (variantId: number, qty: number, meta?: GuestCartItemMeta) => Promise<boolean>
   update: (variantId: number, qty: number) => Promise<void>
   remove: (variantId: number) => Promise<void>
+  clearGuestCart?: () => void
 }
 
 const GUEST_CART_STORAGE_KEY = 'avna_guest_cart'
@@ -158,9 +159,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [user],
   )
 
+  const clearGuestCart = useCallback(() => {
+    setCart(writeGuestItems([]))
+  }, [])
+
   return (
     <CartContext.Provider
-      value={{ cart, itemCount: cart?.itemCount ?? 0, loading, refresh, add, update, remove }}
+      value={{ cart, itemCount: cart?.itemCount ?? 0, loading, refresh, add, update, remove, clearGuestCart }}
     >
       {children}
     </CartContext.Provider>

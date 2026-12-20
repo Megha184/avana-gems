@@ -1,6 +1,20 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 export function NotFoundPage() {
+  useEffect(() => {
+    const prevTitle = document.title
+    document.title = 'Page Not Found — Avana Gems'
+    const meta = document.createElement('meta')
+    meta.name = 'robots'
+    meta.content = 'noindex'
+    document.head.appendChild(meta)
+    return () => {
+      document.title = prevTitle
+      meta.remove()
+    }
+  }, [])
+
   return (
     <section className="not-found-page max-w-2xl mx-auto px-margin-mobile md:px-margin-desktop py-section-gap min-h-[50vh] flex flex-col items-center justify-center text-center">
       <p className="font-label-caps text-label-caps text-primary tracking-widest">Lost in the ether</p>

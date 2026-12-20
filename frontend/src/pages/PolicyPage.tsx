@@ -1,4 +1,6 @@
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { api, ApiClientError } from '../api/client'
 
 export type PolicyKey = 'shipping-returns' | 'privacy' | 'terms' | 'contact'
 
@@ -139,6 +141,96 @@ const POLICIES: Record<PolicyKey, PolicyDocument> = {
   },
 }
 
+function ContactForm() {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [orderRef, setOrderRef] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSuccess(null)
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      setError('Please enter your name, email, and message.')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid email address.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      const res = await api<{ received: boolean; message: string }>('/api/contact', {
+        method: 'POST',
+        body: {
+          name: name.trim(),
+          email: email.trim(),
+          orderRef: orderRef.trim() || undefined,
+          message: message.trim(),
+        },
+      })
+      setSuccess(res.message)
+      setName('')
+      setEmail('')
+      setOrderRef('')
+      setMessage('')
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Could not send your message right now. Please email avanagems@gmail.com.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const inputCls =
+    'rounded-lg border border-outline-variant bg-pearl-white px-4 py-3 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant/45 focus:border-primary focus:ring-1 focus:ring-primary outline-none w-full'
+  const labelCls = 'flex flex-col gap-1.5 font-label-caps text-label-caps text-on-surface-variant'
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="mt-8 rounded-xl border border-outline-variant/40 bg-white p-6 sm:p-8 space-y-5">
+      <h2 className="font-headline-md text-headline-md text-on-surface">Send us a message</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <label className={labelCls}>
+          Name
+          <input className={inputCls} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+        </label>
+        <label className={labelCls}>
+          Email
+          <input className={inputCls} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </label>
+      </div>
+      <label className={labelCls}>
+        Order Number (optional)
+        <input className={inputCls} placeholder="e.g. #42" value={orderRef} onChange={(e) => setOrderRef(e.target.value)} maxLength={40} />
+      </label>
+      <label className={labelCls}>
+        Message
+        <textarea className={inputCls} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000} required />
+      </label>
+      {error && (
+        <p role="alert" className="rounded-lg bg-error-container px-4 py-3 text-sm text-on-error-container">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p role="status" className="rounded-lg border border-emerald-accent/40 bg-emerald-accent/10 px-4 py-3 text-sm text-on-surface">
+          {success}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={submitting}
+        className="rounded-full bg-primary px-8 py-3.5 font-label-caps text-label-caps text-on-primary shadow-sm hover:opacity-95 disabled:opacity-50"
+      >
+        {submitting ? 'Sending…' : 'Send Message'}
+      </button>
+    </form>
+  )
+}
+
 /** Renders legal, shipping/refund, privacy, and contact pages for storefront & payment compliance. */
 export function PolicyPage({ policy }: { policy: PolicyKey }) {
   const doc = POLICIES[policy]
@@ -173,6 +265,8 @@ export function PolicyPage({ policy }: { policy: PolicyKey }) {
             </div>
           ))}
         </div>
+
+        {policy === 'contact' && <ContactForm />}
 
         <div className="pt-8 border-t border-outline-variant/20 flex flex-wrap gap-6 font-label-caps text-label-caps text-primary">
           <Link to="/shop" className="hover:underline underline-offset-4">

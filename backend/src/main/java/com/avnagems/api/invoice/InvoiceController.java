@@ -63,7 +63,8 @@ public class InvoiceController {
         // Not-found and other-user's-order collapse into the same 404 so a
         // non-admin cannot probe whether an order id exists (Requirement 6.5).
         Order order = orderRepository.findWithItemsById(id)
-                .filter(o -> isAdmin(authentication) || o.getUserId().equals(requesterId(authentication)))
+                .filter(o -> isAdmin(authentication)
+                        || (o.getUserId() != null && o.getUserId().equals(requesterId(authentication))))
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "Order not found"));
 
