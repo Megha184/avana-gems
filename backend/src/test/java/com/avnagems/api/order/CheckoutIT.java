@@ -212,10 +212,10 @@ class CheckoutIT extends AbstractIntegrationTest {
         assertThat(coupons.findById(coupon.getId()).get().getUsedCount()).isZero();
     }
 
-    // Requirement 3.10: a QUOTE with an exhausted coupon still returns the
-    // computed discount (no 422); only placement blocks with COUPON_EXHAUSTED.
+    // Exhausted coupon is rejected immediately at QUOTE (Apply) time with 422 COUPON_EXHAUSTED
+    // so shoppers never see a misleading discount preview for a maxed-out coupon.
     @Test
-    void quoteWithExhaustedCouponStillReturnsDiscount() {
+    void quoteWithExhaustedCouponReturns422() {
         Coupon coupon = makeCoupon("ONCE", CouponType.FLAT, "100", 1);
         coupon.setUsedCount(1); // usage_limit reached
         coupons.save(coupon);
@@ -224,11 +224,9 @@ class CheckoutIT extends AbstractIntegrationTest {
         ResponseEntity<Map> res = rest.exchange("/api/checkout/quote", HttpMethod.POST,
                 body(Map.of("paymentMode", "COD", "couponCode", "ONCE"), customerToken), Map.class);
 
-        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
-        Map breakdown = (Map) res.getBody().get("breakdown");
-        assertThat(new BigDecimal(breakdown.get("couponDiscount").toString())).isEqualByComparingTo("100.00");
-        assertThat(new BigDecimal(breakdown.get("total").toString())).isEqualByComparingTo("950.00");
-        // Still a pure read: used_count untouched.
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(res.getBody().get("code")).isEqualTo("COUPON_EXHAUSTED");
+        // Pure read: used_count untouched.
         assertThat(coupons.findById(coupon.getId()).get().getUsedCount()).isEqualTo(1);
     }
 

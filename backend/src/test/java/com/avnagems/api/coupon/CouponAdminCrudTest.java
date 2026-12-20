@@ -45,6 +45,43 @@ class CouponAdminCrudTest {
     }
 
     @Test
+    void evaluateForQuoteRejectsExhaustedCouponImmediately() {
+        Coupon c = new Coupon();
+        c.setCode("TWOONLY");
+        c.setType(CouponType.FLAT);
+        c.setValue(new BigDecimal("100"));
+        c.setMinOrder(BigDecimal.ZERO);
+        c.setUsageLimit(2);
+        c.setUsedCount(2);
+        c.setActive(true);
+        when(repository.findByCodeAndActiveTrue("TWOONLY")).thenReturn(Optional.of(c));
+
+        assertThatThrownBy(() -> service.evaluateForQuote("twoonly", new BigDecimal("1000")))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    assertThat(ex.getCode()).isEqualTo("COUPON_EXHAUSTED");
+                });
+    }
+
+    @Test
+    void evaluateForQuoteRejectsExpiredCoupon() {
+        Coupon c = new Coupon();
+        c.setCode("OLD10");
+        c.setType(CouponType.PERCENT);
+        c.setValue(BigDecimal.TEN);
+        c.setMinOrder(BigDecimal.ZERO);
+        c.setValidTo(Instant.now().minusSeconds(60));
+        c.setActive(true);
+        when(repository.findByCodeAndActiveTrue("OLD10")).thenReturn(Optional.of(c));
+
+        assertThatThrownBy(() -> service.evaluateForQuote("OLD10", new BigDecimal("1000")))
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    assertThat(ex.getCode()).isEqualTo("COUPON_EXPIRED");
+                });
+    }
+
+    @Test
     void percentValueAboveHundredIsRejectedNamingValueAndPersistsNothing() {
         assertThatThrownBy(() -> service.create(percent("SAVE", "100.01")))
                 .isInstanceOfSatisfying(ApiException.class, ex -> {

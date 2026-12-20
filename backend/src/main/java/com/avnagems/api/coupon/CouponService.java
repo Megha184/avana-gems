@@ -51,17 +51,15 @@ public class CouponService {
     }
 
     /**
-     * Evaluates a coupon code against an order subtotal for the QUOTE path
-     * (Requirement 3.10). Identical to {@link #evaluate(String, BigDecimal)}
-     * except the exhaustion check is skipped: a quote still returns the computed
-     * discount for a coupon whose {@code used_count} has reached its
-     * {@code usage_limit}. The exhaustion gate remains enforced only at placement
-     * redemption ({@link #redeem}). All other validity checks (validity window,
-     * active flag, min_order, percent/flat math) still apply.
+     * Evaluates a coupon code against an order subtotal for the QUOTE path.
+     * Enforces all validity gates — active flag, validity window, min_order, AND
+     * usage limit exhaustion — so customers see {@code COUPON_EXHAUSTED} (422)
+     * immediately when clicking Apply instead of only at order placement.
+     * Pure read: never mutates {@code used_count}.
      */
     @Transactional(readOnly = true)
     public CouponApplication evaluateForQuote(String code, BigDecimal subtotal) {
-        return evaluate(code, subtotal, false);
+        return evaluate(code, subtotal, true);
     }
 
     private CouponApplication evaluate(String code, BigDecimal subtotal, boolean enforceExhaustion) {

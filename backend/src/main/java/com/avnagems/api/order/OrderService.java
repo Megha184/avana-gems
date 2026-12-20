@@ -245,9 +245,9 @@ public class OrderService {
         // transient empty one (no insert). Both priced lines and returned items come from it.
         Cart cart = cartService.findForPricing(userId);
         List<PricedLine> lines = toPricedLines(cart);
-        // At most one coupon per quote; evaluated without redeeming (used_count untouched)
-        // and without the exhaustion gate — a quote still shows the discount for an
-        // exhausted coupon (Requirement 3.10); only placement blocks with COUPON_EXHAUSTED.
+        // At most one coupon per quote; evaluated without redeeming (used_count untouched).
+        // Exhaustion, validity window, and min_order are all enforced immediately so
+        // shoppers cannot see a discount preview for an exhausted coupon.
         CouponApplication coupon = evaluateCoupon(userId, null, couponCode, lines, false);
         PriceBreakdown breakdown = pricingService.quote(lines, mode, coupon);
         List<CartItemDto> items = CartService.toDto(cart).items();
@@ -530,9 +530,8 @@ public class OrderService {
      * no coupon; validation and applicability errors propagate from the
      * {@code CouponService} evaluation (never mutates {@code used_count}).
      *
-     * @param forPlacement {@code true} for the placement path (the exhaustion gate is
-     *                     enforced), {@code false} for the quote path (Requirement 3.10:
-     *                     the discount is still computed for an exhausted coupon)
+     * @param forPlacement {@code true} for the placement path, {@code false} for the
+     *                     quote path (both enforce exhaustion, validity window, and min_order)
      */
     private CouponApplication evaluateCoupon(
             Long userId, String guestEmail, String couponCode, List<PricedLine> lines, boolean forPlacement) {
